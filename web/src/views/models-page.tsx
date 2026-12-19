@@ -56,7 +56,7 @@ export function ModelsPage() {
             <span>Network volume · /workspace</span>
             <span>{!volume.present ? "not attached" : volume.free === null || volume.total === null ? "attached" : `${formatBytes(volume.free)} free of ${formatBytes(volume.total)}`}</span>
           </div>
-          <Progress value={pct} aria-label="Volume used" className="h-1.5 bg-surface-raised" />
+          {volume.total !== null && <Progress value={pct} aria-label="Volume used" className="h-1.5 bg-surface-raised" />}
         </div>
         <div className="text-label-md text-muted-foreground">
           {gpu ?? "GPU not detected"}

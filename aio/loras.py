@@ -170,10 +170,10 @@ def public(preview: dict) -> dict:
     return {k: v for k, v in preview.items() if not k.startswith("_")}
 
 
-def list_loras(loras_dir: Path, ledger_loras: dict, jobs_by_dest) -> list[dict]:
+def list_loras(loras_dir: Path, ledger_loras: dict, jobs_by_dest, tile_files: set[str] = frozenset()) -> list[dict]:
     """Ledger LoRAs (owned, deletable) plus every other .safetensors in loras/
-    (read-only)."""
-    out, seen = [], set()
+    (read-only). Files a model tile brought in belong to that tile, not here."""
+    out, seen = [], set(tile_files)
     for dest, meta in ledger_loras.items():
         p = Path(dest)
         seen.add(dest)

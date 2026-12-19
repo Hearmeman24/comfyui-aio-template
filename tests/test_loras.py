@@ -96,3 +96,13 @@ def test_errors_are_plain(resolver):
     with pytest.raises(loras.ResolveError) as e:
         resolver.resolve("https://civitai.com/models/999")
     assert "http" not in str(e.value)
+
+
+def test_tile_files_are_not_listed_as_loras(tmp_path):
+    from aio.loras import list_loras
+    d = tmp_path / "loras"
+    d.mkdir()
+    (d / "speed_lora.safetensors").write_bytes(b"x")   # brought in by a model tile
+    (d / "mine.safetensors").write_bytes(b"x")         # dropped in by the user
+    out = list_loras(d, {}, lambda dest: None, {str(d / "speed_lora.safetensors")})
+    assert [l["file"] for l in out] == ["mine.safetensors"]

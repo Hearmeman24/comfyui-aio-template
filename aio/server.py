@@ -392,6 +392,12 @@ class App:
             s["label"] = titles[0] if len(titles) == 1 else ", ".join(titles[:-1]) + " and " + titles[-1]
         return list(out.values())
 
+    def tile_files(self) -> set[str]:
+        out = set(self.ledger.files)
+        for t in self.ledger.tiles.values():
+            out.update(t.get("files", []))
+        return out
+
     def stale_files(self, tile_id: str) -> list[str]:
         """The previous precision's owned files that no installed tile lists."""
         listed = L.file_tiles(self.ledger.tiles)
@@ -575,7 +581,7 @@ class App:
             "sections": sections, "tiles": tiles,
             "jobs": [self.job_view(j) for j in jobs],
             "packs": packs,
-            "loras": loras_mod.list_loras(cfg.loras, self.ledger.loras, self.jobs.for_dest),
+            "loras": loras_mod.list_loras(cfg.loras, self.ledger.loras, self.jobs.for_dest, self.tile_files()),
         }
 
     # ---------------------------------------------------------------- loras
