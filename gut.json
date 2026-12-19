@@ -27,7 +27,11 @@
     {
       "id": "minimax",
       "title": "MiniMax H3",
-      "subtitle": "Video with sound, and H3 images"
+      "subtitle": "Video with sound, and H3 images",
+      "more": {
+        "id": "minimax-more",
+        "title": "More MiniMax workflows"
+      }
     },
     {
       "id": "kit",
@@ -43,7 +47,12 @@
     {
       "id": "wan",
       "title": "Wan 2.2",
-      "subtitle": "One tile per workflow"
+      "subtitle": "One tile per workflow",
+      "more": {
+        "id": "wan22-more",
+        "title": "More Wan 2.2 workflows"
+      },
+      "exclude": "Animate|SVI|2\\.1"
     },
     {
       "id": "ltx",
@@ -59,12 +68,8 @@
       "logo": "minimax",
       "source": "minimax",
       "flag": "download_minimax_h3",
-      "workflows": [
-        "MiniMax H3/MiniMax - T2V - Auto Prompt.json",
-        "MiniMax H3/MiniMax - T2V - Custom Prompt.json",
-        "MiniMax H3/Upscaling/MiniMax - T2V - Auto Prompt - Upscaling.json",
-        "MiniMax H3/Upscaling/MiniMax - T2V - Custom Prompt - Upscaling.json"
-      ]
+      "folder": "MiniMax H3",
+      "match": "\\bT2V\\b"
     },
     {
       "id": "minimax-i2v",
@@ -73,12 +78,8 @@
       "logo": "minimax",
       "source": "minimax",
       "flag": "download_minimax_h3",
-      "workflows": [
-        "MiniMax H3/MiniMax - I2V - Auto Prompt.json",
-        "MiniMax H3/MiniMax - I2V - Custom Prompt.json",
-        "MiniMax H3/Upscaling/MiniMax - I2V - Auto Prompt - Upscaling.json",
-        "MiniMax H3/Upscaling/MiniMax - I2V - Custom Prompt - Upscaling.json"
-      ]
+      "folder": "MiniMax H3",
+      "match": "\\bI2V\\b"
     },
     {
       "id": "minimax-r2v",
@@ -87,10 +88,8 @@
       "logo": "minimax",
       "source": "minimax",
       "flag": "download_minimax_h3",
-      "workflows": [
-        "MiniMax H3/MiniMax - R2V - Auto Prompt.json",
-        "MiniMax H3/Upscaling/MiniMax - R2V - Auto Prompt - Upscaling.json"
-      ]
+      "folder": "MiniMax H3",
+      "match": "\\bR2V\\b"
     },
     {
       "id": "minimax-refmods",
@@ -99,12 +98,8 @@
       "logo": "minimax",
       "source": "minimax",
       "flag": "download_minimax_h3",
-      "workflows": [
-        "MiniMax H3/MiniMax - RefMod.json",
-        "MiniMax H3/RefMod Studio/RefMod - Audio.json",
-        "MiniMax H3/RefMod Studio/RefMod - Images.json",
-        "MiniMax H3/RefMod Studio/RefMod - Video.json"
-      ]
+      "folder": "MiniMax H3",
+      "match": "RefMod"
     },
     {
       "id": "minimax-image",
@@ -210,9 +205,8 @@
       "logo": "wan",
       "source": "wan",
       "flag": "download_wan22",
-      "workflows": [
-        "Wan 2.2/Video Generation/Wan2.2_T2V.json"
-      ]
+      "folder": "Wan 2.2",
+      "match": "T2V"
     },
     {
       "id": "wan22-i2v",
@@ -221,9 +215,8 @@
       "logo": "wan",
       "source": "wan",
       "flag": "download_wan22",
-      "workflows": [
-        "Wan 2.2/Video Generation/Wan2.2_I2V.json"
-      ]
+      "folder": "Wan 2.2",
+      "match": "I2V"
     },
     {
       "id": "wan22-t2i",
@@ -232,9 +225,8 @@
       "logo": "wan",
       "source": "wan",
       "flag": "download_wan22",
-      "workflows": [
-        "Wan 2.2/Image Generation/Wan2.2_Text-To-Image.json"
-      ]
+      "folder": "Wan 2.2",
+      "match": "Text-To-Image|T2I"
     },
     {
       "id": "wan-scail-2",

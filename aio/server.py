@@ -83,6 +83,7 @@ class App:
                            fallback_log=cfg.root / f"comfyui_{cfg.pod_id}_nohup.log",
                            openrouter=lambda: self.tokens.get("openrouter"))
         self._resolver: loras_mod.Resolver | None = None
+        self._refresh: asyncio.Task | None = None
         self._bg: list[asyncio.Task] = []
 
     # ---------------------------------------------------------------- helpers
@@ -138,6 +139,31 @@ class App:
             except Exception:  # noqa: BLE001 - a background loop must survive
                 log.exception("background task failed")
             await asyncio.sleep(every)
+
+    @property
+    def refreshing(self) -> bool:
+        return self._refresh is not None and not self._refresh.done()
+
+    async def refresh(self) -> dict:
+        """Re-fetch the sources and re-resolve every tile. Single-flight: a call
+        during a refresh waits on the same one. Installed files are never
+        touched; a changed resolution shows as update_available."""
+        if not self.refreshing:
+            self._refresh = asyncio.create_task(self._do_refresh())
+        return await asyncio.shield(self._refresh)
+
+    async def _do_refresh(self) -> dict:
+        old = self.cat()
+        new = await asyncio.get_running_loop().run_in_executor(
+            None, lambda: catalogue_mod.Catalogue(self.cfg, refresh=self.refresh_sources))
+
+        def fingerprint(cat):
+            return {t.id: cat.resolve(t.id, self._precision_in(cat, t)).hash for t in cat.tiles}
+        loop = asyncio.get_running_loop()
+        before = await loop.run_in_executor(None, fingerprint, old)
+        after = await loop.run_in_executor(None, fingerprint, new)
+        self.catalogue = new
+        return {"ok": True, "changed": before != after, "source_errors": new.source_errors}
 
     async def recover(self) -> None:
         """Start-up Sync duties: sweep orphan stages, re-queue dangling owned
@@ -209,14 +235,17 @@ class App:
 
     # ---------------------------------------------------------------- tiles
     def _precision(self, tile) -> dict:
+        return self._precision_in(self.cat(), tile)
+
+    def _precision_in(self, cat, tile) -> dict:
         """selected per swap-group env: the user's stored choice for that env
         (one choice per env, shared by every tile in it, e.g. minimax_quant for
         H3 video and H3 Image), else the GPU-aware recommendation."""
         chosen = self.ledger.data.setdefault("precision", {})
         out = {}
-        for g in self.cat().precision_groups(tile):
+        for g in cat.precision_groups(tile):
             c = legacy_profile(chosen.get(g["env"]), g)
-            out[g["env"]] = c if c in g["profiles"] else self.default_profile(g)
+            out[g["env"]] = c if c in g["profiles"] else catalogue_mod.recommended_profile(g, self.compute_cap, cat.gut.get("precision_defaults"))
         return out
 
     async def install(self, tile_id: str, precision: dict | None = None) -> None:
@@ -542,7 +571,7 @@ class App:
             "tokens": self.tokens.public(),
             "lock": {"state": L.lock_state(self.lock_path, cfg.pod_id).value,
                      "other_pods": L.other_pods(self.pods_dir, cfg.pod_id)},
-            "catalogue": {"loaded_at": loaded_at, "source_errors": errors},
+            "catalogue": {"loaded_at": loaded_at, "source_errors": errors, "refreshing": self.refreshing},
             "sections": sections, "tiles": tiles,
             "jobs": [self.job_view(j) for j in jobs],
             "packs": packs,
@@ -745,6 +774,11 @@ def build(app_state: App) -> web.Application:
     async def update(req):
         await A.install(req.match_info["id"])
         return web.json_response({"ok": True})
+
+    @routes.post("/api/catalogue/refresh")
+    async def catalogue_refresh(req):
+        A.cat()
+        return web.json_response(await A.refresh())
 
     @routes.post("/api/families/precision")
     async def precision(req):

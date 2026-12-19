@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -69,6 +70,58 @@ class Tile:
 
 
 # --- pure helpers ------------------------------------------------------------
+
+def assign_workflows(files: list[str], rules: list[tuple[str, str]], exclude: str | None) -> tuple[dict, list]:
+    """Files (relative to a tile folder) -> {tile id: [files]} by the first
+    matching rule in gut.json order (case-insensitive regex search); returns the
+    unmatched rest for the section's catch-all tile."""
+    out: dict = {tid: [] for tid, _ in rules}
+    rest = []
+    for f in sorted(files):
+        if exclude and re.search(exclude, f, re.I):
+            continue
+        tid = next((t for t, rx in rules if re.search(rx, f, re.I)), None)
+        (out[tid] if tid else rest).append(f)
+    return out, rest
+
+
+def build_tiles(gut: dict, wf_roots: dict[str, Path]) -> list[Tile]:
+    """gut.json tiles, with folder+match tiles expanded from the source's
+    workflows tree and a catch-all "more" tile per section (hidden when empty)."""
+    sections = {s["id"]: s for s in gut.get("sections") or []}
+    raw = gut.get("tiles") or []
+    matched: dict[str, list[str]] = {}
+    more: dict[str, tuple[dict, list[str]]] = {}
+    keys = []
+    for t in raw:
+        if "folder" in t:
+            k = (t["section"], t["source"], t["folder"])
+            if k not in keys:
+                keys.append(k)
+    for sec, src, folder in keys:
+        root = wf_roots.get(src, Path("/nonexistent")) / folder
+        files = [str(p.relative_to(root)) for p in root.rglob("*.json")] if root.is_dir() else []
+        group = [t for t in raw if t.get("folder") == folder and t["section"] == sec and t["source"] == src]
+        got, rest = assign_workflows(files, [(t["id"], t["match"]) for t in group],
+                                     sections.get(sec, {}).get("exclude"))
+        for tid, fs in got.items():
+            matched[tid] = [f"{folder}/{f}" for f in fs]
+        if rest and sections.get(sec, {}).get("more"):
+            more[sec] = (group[0], [f"{folder}/{f}" for f in rest])
+    tiles = []
+    for t in raw:
+        wfs = matched.get(t["id"]) if "folder" in t else t.get("workflows")
+        tiles.append(Tile(id=t["id"], section=t["section"], title=t["title"], logo=t.get("logo", ""),
+                          source=t["source"], flag=t["flag"], workflows=wfs,
+                          about_url=t.get("about_url"), raw=t))
+    for sec, (proto, fs) in more.items():
+        m = sections[sec]["more"]
+        last = max(i for i, t in enumerate(tiles) if t.section == sec)
+        tiles.insert(last + 1, Tile(id=m["id"], section=sec, title=m["title"], logo=proto.get("logo", ""),
+                                    source=proto["source"], flag=proto["flag"], workflows=fs,
+                                    about_url=None, raw={}))
+    return tiles
+
 
 def merge_registries(registries: dict[str, dict], aliases: dict) -> tuple[dict, set]:
     """One name -> entry map over every source. A name served by two different
@@ -228,10 +281,7 @@ class Catalogue:
             self.sources[sid] = src
         self.merged, self.clashes = merge_registries(
             {sid: s.registry for sid, s in self.sources.items()}, self.aliases)
-        self.tiles = [Tile(id=t["id"], section=t["section"], title=t["title"],
-                           logo=t.get("logo", ""), source=t["source"], flag=t["flag"],
-                           workflows=t.get("workflows"), about_url=t.get("about_url"), raw=t)
-                      for t in self.gut.get("tiles") or []]
+        self.tiles = build_tiles(self.gut, {sid: s.dir / "workflows" for sid, s in self.sources.items()})
         self.by_id = {t.id: t for t in self.tiles}
         self.loaded_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         self._cache: dict = {}
