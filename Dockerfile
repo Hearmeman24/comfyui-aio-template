@@ -118,10 +118,10 @@ ADD https://api.github.com/repos/Hearmeman24/comfyui-qwen-template/git/refs/head
 ADD https://api.github.com/repos/Hearmeman24/comfyui-wan/git/refs/heads/master /pack-refs/src-wan.json
 ADD https://api.github.com/repos/Hearmeman24/comfyui-ltx2/git/refs/heads/main /pack-refs/src-ltx2.json
 RUN set -e; mkdir -p /opt/aio/sources; \
-    git clone --depth 1 --branch master https://github.com/Hearmeman24/comfyui-minimax.git /opt/aio/sources/minimax; \
-    git clone --depth 1 --branch master https://github.com/Hearmeman24/comfyui-qwen-template.git /opt/aio/sources/qwen; \
-    git clone --depth 1 --branch master https://github.com/Hearmeman24/comfyui-wan.git /opt/aio/sources/wan; \
-    git clone --depth 1 --branch main https://github.com/Hearmeman24/comfyui-ltx2.git /opt/aio/sources/ltx2
+    git clone --depth 1 --branch master https://github.com/Hearmeman24/comfyui-minimax.git /opt/aio/sources/comfyui-minimax; \
+    git clone --depth 1 --branch master https://github.com/Hearmeman24/comfyui-qwen-template.git /opt/aio/sources/comfyui-qwen-template; \
+    git clone --depth 1 --branch master https://github.com/Hearmeman24/comfyui-wan.git /opt/aio/sources/comfyui-wan; \
+    git clone --depth 1 --branch main https://github.com/Hearmeman24/comfyui-ltx2.git /opt/aio/sources/comfyui-ltx2
 
 # The app. aiohttp is already in ComfyUI's environment. Copied last so an app
 # change never rebuilds the pack layers above.
