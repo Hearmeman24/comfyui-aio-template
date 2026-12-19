@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { FamilySettingsButton } from "@/components/family-settings";
 import { KitBanner } from "@/components/kit-banner";
 import { TileCard } from "@/components/tile-card";
@@ -8,10 +10,10 @@ import { TileSheet } from "@/components/tile-sheet";
 import { Progress } from "@/components/ui/progress";
 import { api } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
-import { formatBytes } from "@/lib/format";
+import { formatAgo, formatBytes } from "@/lib/format";
 
 export function ModelsPage() {
-  const { state, act } = useApp();
+  const { state, act, notify } = useApp();
   const [open, setOpen] = useState<string | null>(null);
   const [gear, setGear] = useState<string | null>(null);
   if (!state) return <ModelsSkeleton />;
@@ -22,6 +24,25 @@ export function ModelsPage() {
 
   return (
     <div className="flex flex-col gap-10">
+      <div className="flex items-center justify-end gap-3">
+        <span className="hidden text-label-md text-muted-foreground tablet:inline">Checked {formatAgo(state.catalogue.loaded_at)}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={state.catalogue.refreshing}
+          onClick={async () => {
+            let res: { changed: boolean; source_errors: string[] } | null = null;
+            if (await act(async () => void (res = await api.refreshCatalogue()))) {
+              const r = res as { changed: boolean; source_errors: string[] } | null;
+              notify(r?.changed ? "New workflows found" : "Up to date");
+              r?.source_errors.forEach((e) => notify(e, "error"));
+            }
+          }}
+        >
+          <RefreshCw className={state.catalogue.refreshing ? "animate-spin" : undefined} />
+          Check for updates
+        </Button>
+      </div>
       {state.catalogue.source_errors.length > 0 && (
         <ul className="flex flex-col gap-1 rounded-box bg-surface p-4 text-body-sm text-warning shadow-hairline">
           {state.catalogue.source_errors.map((e) => (

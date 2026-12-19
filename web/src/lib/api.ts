@@ -53,6 +53,7 @@ export const api = {
   update: (tile: string) => request<{ ok: true }>("POST", `/api/tiles/${enc(tile)}/update`),
   setFamilyPrecision: (env: string, profile: string) => request<{ ok: true }>("POST", "/api/families/precision", { env, profile }),
   cleanupFamilyPrecision: (env: string) => request<{ ok: true; freed: Bytes }>("POST", "/api/families/precision/cleanup", { env }),
+  refreshCatalogue: () => request<{ ok: true; changed: boolean; source_errors: string[] }>("POST", "/api/catalogue/refresh"),
   cancelJob: (id: string) => request<{ ok: true }>("POST", `/api/jobs/${enc(id)}/cancel`),
   retryJob: (id: string) => request<{ ok: true }>("POST", `/api/jobs/${enc(id)}/retry`),
   restartComfy: () => request<{ ok: true }>("POST", "/api/comfy/restart"),

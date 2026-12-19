@@ -241,6 +241,9 @@ class MockServer {
   jobs: JobRuntime[] = [];
   savingUntil = Date.now() + 20_000;
   restartAt = 0;
+  loadedAt = Date.now() - 41_000;
+  refreshUntil = 0;
+  refreshes = 0;
   last = Date.now();
   seq = 100;
   flags = scenario();
@@ -325,7 +328,7 @@ class MockServer {
       },
       tokens: { hf: set("hf"), civitai: set("civitai"), openrouter: set("openrouter") },
       lock: otherPod ? { state: "other", other_pods: ["k3x9f2mz1q"] } : { state: "mine", other_pods: [] },
-      catalogue: { loaded_at: new Date(Date.now() - 41_000).toISOString(), source_errors: this.flags.includes("sourceerror") ? ["comfyui-wan: GitHub unreachable, using the copy baked into the image"] : [] },
+      catalogue: { loaded_at: new Date(this.loadedAt).toISOString(), source_errors: this.sourceErrors(), refreshing: Date.now() < this.refreshUntil },
       sections: [
         { id: "minimax", title: "MiniMax H3", subtitle: "Video with sound, and H3 images", kit: false },
         { id: "kit", title: "InfluencerMaxxing 101 kit", subtitle: "Models for the kit's workflows", kit: true },
@@ -349,6 +352,10 @@ class MockServer {
     } satisfies AppState);
   }
 
+  sourceErrors(): string[] {
+    return this.flags.includes("sourceerror") ? ["comfyui-wan: GitHub unreachable, using the copy baked into the image"] : [];
+  }
+
   tile(id: string): Tile {
     const t = this.tiles.find((x) => x.id === id);
     if (!t) throw new MockError("That model isn't in this catalogue.", 404);
@@ -368,6 +375,12 @@ class MockServer {
     if (method === "GET" && p === "/api/state") return this.state();
     if (method === "GET" && p === "/api/outputs") return { items: this.outputs };
     if (method === "GET" && p === "/api/logs/boot") return { lines: BOOT_LOG };
+    if (method === "POST" && p === "/api/catalogue/refresh") {
+      this.refreshUntil = Date.now() + 1500;
+      this.loadedAt = this.refreshUntil;
+      this.refreshes++;
+      return { ok: true, changed: this.refreshes % 2 === 0, source_errors: this.sourceErrors() };
+    }
     if (method === "POST" && p === "/api/comfy/restart") {
       if (this.jobs.some((r) => r.job.state === "running")) throw new MockError("A download is running. Restart when the queue is empty.", 409);
       this.comfy = "stopping";

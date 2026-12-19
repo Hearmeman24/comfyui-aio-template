@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 function Toasts() {
   const { toasts, dismiss } = useApp();
   return (
-    <div role="status" aria-live="polite" className="fixed top-5 left-1/2 z-modal flex w-[calc(100%-2.5rem)] max-w-tray -translate-x-1/2 flex-col gap-2">
+    <div role="status" aria-live="polite" className="fixed top-24 left-1/2 z-modal flex w-[calc(100%-2.5rem)] max-w-tray -translate-x-1/2 flex-col gap-2">
       {toasts.map((t) => (
         <div key={t.id} className={cn("flex items-start gap-3 rounded-box bg-surface-raised p-3.5 text-body-sm shadow-tray", t.tone === "error" && "text-destructive-hover")}>
           <span className="flex-1">{t.text}</span>

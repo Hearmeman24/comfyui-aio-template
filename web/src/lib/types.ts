@@ -141,7 +141,7 @@ export interface AppState {
   comfy: { state: ComfyProcessState; restart_blocked_reason: string | null; restart_needed: boolean };
   tokens: Record<TokenKind, { set: boolean; last4: string | null }>;
   lock: { state: LockState; other_pods: string[] };
-  catalogue: { loaded_at: string; source_errors: string[] };
+  catalogue: { loaded_at: string; source_errors: string[]; refreshing: boolean };
   sections: Section[];
   tiles: Tile[];
   jobs: Job[];
