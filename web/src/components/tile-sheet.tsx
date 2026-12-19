@@ -32,7 +32,6 @@ function SheetBody({ tile, family, onClose, onChangeSettings }: { tile: Tile; fa
   const installed = isInstalled(tile.readiness);
   const c = chip(tile, state.jobs);
   const otherPods = state.lock.other_pods.length > 0;
-  const noVolume = !state.pod.volume.present;
   const free = state.pod.volume.free;
 
   const install = async () => {
@@ -50,7 +49,6 @@ function SheetBody({ tile, family, onClose, onChangeSettings }: { tile: Tile; fa
 
   let footnote: string;
   if (tile.detail) footnote = tile.detail;
-  else if (noVolume) footnote = "No network volume is attached, so nothing can be installed.";
   else if (tile.readiness === "saving_to_volume") footnote = "Ready to use. Copying to your volume: keep the pod running a few minutes.";
   else if (installed) footnote = "Shared files stay: other installed tiles use them.";
   else footnote = free === null ? "" : `${formatBytes(free)} free on the volume.`;
@@ -144,7 +142,7 @@ function SheetBody({ tile, family, onClose, onChangeSettings }: { tile: Tile; fa
             ) : (
               <Button
                 className="h-12 text-body-md"
-                disabled={working || noVolume || !canInstall(tile.readiness)}
+                disabled={working || !canInstall(tile.readiness)}
                 onClick={() => void install()}
               >
                 {isBusy(tile.readiness) ? c.label : `Install · ${formatBytes(tile.size)}`}

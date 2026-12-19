@@ -66,7 +66,6 @@ export function LorasPage() {
 
   const loras = state?.loras ?? [];
   const groups = [...new Set(loras.map((l) => l.base_model))].sort().map((base) => ({ base, items: loras.filter((l) => l.base_model === base) }));
-  const noVolume = state ? !state.pod.volume.present : false;
 
   return (
     <div className="flex flex-col gap-8">
@@ -169,14 +168,13 @@ export function LorasPage() {
                 <span className="text-muted-foreground">{formatBytes(version.size)}</span>
               </div>
               <div className="mt-auto flex flex-wrap gap-2">
-                <Button disabled={adding || noVolume} onClick={() => void add()}>
+                <Button disabled={adding} onClick={() => void add()}>
                   Download {version.name}
                 </Button>
                 <Button variant="outline" disabled={preview.data.description.length === 0 && preview.data.gallery.length === 0} onClick={() => setDescribe({ preview: preview.data, version })}>
                   Read description
                 </Button>
               </div>
-              {noVolume && <span className="text-label-md text-warning">Attach a network volume to download LoRAs.</span>}
             </div>
           </div>
         )}

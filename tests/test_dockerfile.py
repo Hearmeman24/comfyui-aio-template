@@ -19,3 +19,14 @@ def test_baked_sources_match_app_paths():
     for s in gut["sources"].values():
         assert re.search(rf"--branch {s['branch']} https://github.com/{s['repo']}\.git",
                          (ROOT / "Dockerfile").read_text()), s["repo"]
+
+
+def test_cluster_sized_volume_reports_unknown(monkeypatch, tmp_path):
+    import shutil
+    from collections import namedtuple
+    from aio import server
+    U = namedtuple("U", "total used free")
+    monkeypatch.setattr(shutil, "disk_usage", lambda p: U(2 * 2**50, 1 * 2**50, 1 * 2**50))
+    assert server.disk(tmp_path) == {"free": None, "total": None}
+    monkeypatch.setattr(shutil, "disk_usage", lambda p: U(200 * 2**30, 10, 199 * 2**30))
+    assert server.disk(tmp_path) == {"free": 199 * 2**30, "total": 200 * 2**30}

@@ -699,14 +699,21 @@ def gpu_info() -> tuple[str | None, float | None, float | None]:
         return None, None, None
 
 
+SHARED_FS_BYTES = 64 * 2**40
+
+
 def disk(path: Path | None) -> dict:
     if path is None:
         return {"free": None, "total": None}
     try:
         u = shutil.disk_usage(path)
-        return {"free": u.free, "total": u.total}
     except OSError:
         return {"free": None, "total": None}
+    # A RunPod network volume reports its whole storage cluster (petabytes),
+    # not the volume's own size, so its free space is unknown here.
+    if u.total > SHARED_FS_BYTES:
+        return {"free": None, "total": None}
+    return {"free": u.free, "total": u.total}
 
 
 async def remote_size(session: aiohttp.ClientSession, url: str, hf_token: str | None) -> int | None:

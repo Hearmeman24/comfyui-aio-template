@@ -57,8 +57,8 @@ function Shell() {
           </p>
         )}
         {noVolume && (
-          <p role="alert" className="rounded-box bg-surface p-4 text-body-sm text-warning shadow-hairline">
-            No network volume is attached to this pod. Models, LoRAs and outputs need one, so installing is turned off. Attach a volume in RunPod and restart the pod.
+          <p role="status" className="rounded-box bg-surface p-4 text-body-sm text-muted-foreground shadow-hairline">
+            No network volume is attached. Models, LoRAs and outputs are saved on this pod&rsquo;s own disk, so they are lost when the pod is terminated. To keep them, deploy with a network volume.
           </p>
         )}
         {page === "models" && <ModelsPage />}

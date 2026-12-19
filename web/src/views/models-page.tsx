@@ -54,7 +54,7 @@ export function ModelsPage() {
         <div className="flex flex-1 basis-64 flex-col gap-1.5">
           <div className="flex justify-between gap-3 text-label-md text-muted-foreground">
             <span>Network volume · /workspace</span>
-            <span>{volume.present ? `${formatBytes(volume.free)} free of ${formatBytes(volume.total)}` : "not attached"}</span>
+            <span>{!volume.present ? "not attached" : volume.free === null || volume.total === null ? "attached" : `${formatBytes(volume.free)} free of ${formatBytes(volume.total)}`}</span>
           </div>
           <Progress value={pct} aria-label="Volume used" className="h-1.5 bg-surface-raised" />
         </div>
