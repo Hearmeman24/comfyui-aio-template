@@ -56,7 +56,7 @@ export function StatusPage() {
         <Stat label="GPU" value={pod.gpu ?? "Not detected"} note={pod.vram_gb ? `${pod.vram_gb} GB VRAM` : undefined} />
         <Stat
           label="Network volume"
-          value={vol.present ? `${formatBytes(vol.free)} free` : "Not attached"}
+          value={!vol.present ? "Not attached" : vol.free === null ? "Attached" : `${formatBytes(vol.free)} free`}
           note={
             vol.present
               ? [`${vol.total !== null && vol.free !== null ? formatBytes(vol.total - vol.free) + " used of " + formatBytes(vol.total) : ""}`, lock.other_pods.length ? `Also in use by ${lock.other_pods.length} other ${lock.other_pods.length === 1 ? "pod" : "pods"}` : ""].filter(Boolean).join(" · ")

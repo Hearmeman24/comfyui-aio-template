@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -705,6 +706,7 @@ def gpu_info() -> tuple[str | None, float | None, float | None]:
         return None, None, None
 
 
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 SHARED_FS_BYTES = 64 * 2**40
 
 
@@ -947,7 +949,7 @@ def build(app_state: App) -> web.Application:
             path = Path(json.loads(A.comfy.spec_path.read_text()).get("log") or path)
         except (OSError, ValueError):
             pass
-        lines = tail(path, 200)
+        lines = [ANSI.sub("", ln) for ln in tail(path, 200)]
         return web.json_response({"lines": lines})
 
     @web.middleware

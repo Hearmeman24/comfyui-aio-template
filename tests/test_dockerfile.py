@@ -30,3 +30,8 @@ def test_cluster_sized_volume_reports_unknown(monkeypatch, tmp_path):
     assert server.disk(tmp_path) == {"free": None, "total": None}
     monkeypatch.setattr(shutil, "disk_usage", lambda p: U(200 * 2**30, 10, 199 * 2**30))
     assert server.disk(tmp_path) == {"free": 199 * 2**30, "total": 200 * 2**30}
+
+
+def test_boot_log_strips_colour_codes():
+    from aio.server import ANSI
+    assert ANSI.sub("", "\x1b[32m[INFO]\x1b[0m Starting server") == "[INFO] Starting server"
