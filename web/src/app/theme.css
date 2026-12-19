@@ -1,0 +1,143 @@
+/* HearmemanAI design tokens, copied from hearmemanai-platform/packages/ui/theme.css (the subset this app uses).
+ * Style from these tokens only: no hex, px or arbitrary values in components. */
+
+@theme {
+  --color-surface: #141517; /* cards, panels, popovers: one step above the page */
+  --color-surface-raised: #1D1E22; /* controls, chips and hover fills on a surface */
+  --color-instruction: #C9CBD2; /* text a visitor reads to do something */
+  --color-border-strong: #4B4E56; /* input borders and hovered outlines */
+  --color-primary-hover: #E2E8F0; /* primary (white) action on hover */
+  --color-brand: #BFA3FA; /* lavender accent: links, highlights, progress */
+  --color-success: #22C55E;
+  --color-warning: #F59E0B;
+  --color-info: #3B82F6;
+  --color-focus-ring: #93C5FD; /* keyboard focus outline */
+  --color-on-media: #FFFFFF;
+  --color-destructive-hover: #FF6262;
+  --color-scrim: #0B0C0Ecc; /* dialog backdrop */
+  --color-media-scrim: #0B0C0Ecc; /* chips over media */
+
+  --color-background: #0B0C0E;
+  --color-foreground: #F1F1F3;
+  --color-muted-foreground: #9C9EA6;
+  --color-border: #292B30;
+  --color-primary: #F8FAFC;
+  --color-primary-foreground: #0B0C0E;
+  --color-destructive: #EF4444;
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-foreground);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-foreground);
+  --color-secondary: var(--color-surface-raised);
+  --color-secondary-foreground: var(--color-foreground);
+  --color-muted: var(--color-surface-raised);
+  --color-accent: var(--color-surface-raised);
+  --color-accent-foreground: var(--color-foreground);
+  --color-input: var(--color-border-strong);
+  --color-ring: var(--color-focus-ring);
+
+  --font-sans: "Sora Variable", Sora, Arial, sans-serif;
+
+  --font-weight-title: 550;
+  --font-weight-semibold: 600;
+
+  --text-page-md: clamp(36px, 3.6vw, 48px); /* page title */
+  --text-page-md--line-height: 1.1;
+  --text-page-md--font-weight: 600;
+  --text-page-md--letter-spacing: -0.04em;
+  --text-wordmark: 18px;
+  --text-wordmark--line-height: 20px;
+  --text-wordmark--font-weight: 650;
+  --text-wordmark--letter-spacing: -0.04em;
+  --text-title-lg: 20px; /* section headings, dialog titles */
+  --text-title-lg--line-height: 1.3;
+  --text-title-lg--font-weight: 600;
+  --text-title-lg--letter-spacing: -0.02em;
+  --text-title-md: 17px;
+  --text-title-md--line-height: 1.4;
+  --text-title-md--font-weight: 550;
+  --text-title-sm: 15px; /* card titles */
+  --text-title-sm--line-height: 1.45;
+  --text-title-sm--font-weight: 550;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 1.5;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 1.6;
+  --text-label-lg: 14px; /* buttons, inputs, navigation */
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 500;
+  --text-label-md: 12px; /* meta text */
+  --text-label-md--line-height: 1.5;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 18px;
+  --text-label-sm--font-weight: 500;
+  --text-banner: 30px; /* kit banner headline */
+  --text-banner--line-height: 1.1;
+  --text-banner--font-weight: 600;
+  --text-banner--letter-spacing: -0.03em;
+
+  --spacing: 4px;
+  --spacing-gutter: 32px; /* page side padding (20px below 700px) */
+  --spacing-control: 44px; /* buttons, inputs */
+  --spacing-control-sm: 36px;
+  --spacing-hit: 28px; /* smallest hit area, above the 24px minimum */
+  --spacing-thumb: 168px; /* LoRA preview image width */
+
+  --container-shell: 1680px;
+  --container-content: 1360px;
+  --container-form: 760px;
+  --container-sheet: 460px;
+  --container-dialog: 720px;
+  --container-tray: 380px;
+
+  --aspect-banner: 1280 / 549; /* kit banner image's natural ratio: never crop her face */
+  --aspect-portrait: 4 / 5;
+  --grid-template-columns-fill-sm: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  --grid-template-columns-fill-md: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  --grid-template-columns-fill-lg: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px; /* cards */
+  --radius-box: 14px; /* banners and boxed sections */
+  --radius-2xl: 16px; /* panels */
+  --radius-pill: 999px;
+
+  --shadow-hairline: inset 0 0 0 1px #ffffff12;
+  --shadow-hairline-strong: inset 0 0 0 1px #ffffff26;
+  --shadow-overlay: 0 8px 24px #0003;
+  --shadow-floating: inset 0 0 0 1px #ffffff12, 0 8px 24px #0003; /* floating pill nav */
+  --shadow-tray: inset 0 0 0 1px #ffffff26, 0 8px 24px #0006; /* downloads tray */
+  --shadow-modal: 0 16px 48px #0007;
+
+  --z-index-tray: 50;
+  --z-index-overlay: 100;
+  --z-index-modal: 200;
+
+  --breakpoint-tablet: 700px;
+  --breakpoint-desktop: 1050px;
+}
+
+@layer base {
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-md);
+    line-height: 1.5;
+  }
+  a {
+    color: var(--color-brand);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 3px;
+  }
+}

@@ -1,0 +1,173 @@
+"""On-demand node packs: source on the volume's custom_nodes, deps from a wheel
+cache on the volume (the boot hook reinstalls them with --no-index).
+
+Which packs a tile needs is derived: packs whose node types the tile's
+workflows use (KNOWN below is data: what each pack provides), plus the packs
+its source template's flag asks for (`custom_nodes.flag_repos`, e.g. IM101).
+A pack already in /ComfyUI/custom_nodes is baked and skipped.
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import shutil
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from .states import PACK_TABLE, PackEvent, PackInstallState, transition
+
+# dir name -> repo, pinned sha (HEAD on 2026-12-19), node types it provides
+KNOWN = {
+    "ComfyUI-Impact-Pack": {
+        "repo": "https://github.com/ltdrdata/ComfyUI-Impact-Pack.git",
+        "sha": "cefd6ec120317b39b02d7ee441dca09b431014a7",
+        "provides": {"ToBasicPipe", "FromBasicPipe_v2", "FromBasicPipe", "ImageListToImageBatch",
+                     "ImpactSwitch", "DetailerForEach", "FaceDetailer", "SAMLoader"},
+    },
+    "ComfyUI_essentials": {
+        "repo": "https://github.com/cubiq/ComfyUI_essentials.git",
+        "sha": "9d9f4bedfc9f0321c19faf71855e228c93bd0dc9",
+        "provides": {"SimpleMath+", "ImageResize+", "GetImageSize+", "ImageCrop+"},
+    },
+}
+
+
+@dataclass(frozen=True)
+class PackSpec:
+    dir: str
+    repo: str
+    sha: str | None
+
+
+def parse_repo(spec: str) -> PackSpec:
+    """`https://github.com/o/Name.git|sha` -> PackSpec("Name", url, sha)."""
+    url, _, sha = spec.partition("|")
+    name = url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
+    return PackSpec(name, url, sha or None)
+
+
+def needed(node_types: list[str], flag_repos: list[str], baked_dir: Path) -> list[PackSpec]:
+    out: dict[str, PackSpec] = {}
+    types = set(node_types)
+    for name, k in KNOWN.items():
+        if types & k["provides"]:
+            out[name] = PackSpec(name, k["repo"], k["sha"])
+    for spec in flag_repos:
+        p = parse_repo(spec)
+        out.setdefault(p.dir, p)
+    return [p for p in out.values() if not (baked_dir / p.dir).is_dir()]
+
+
+def provided_by(packs: list[PackSpec]) -> set[str]:
+    out: set = set()
+    for p in packs:
+        out |= KNOWN.get(p.dir, {}).get("provides", set())
+    return out
+
+
+@dataclass
+class Install:
+    spec: PackSpec
+    state: PackInstallState = PackInstallState.QUEUED
+    error: str | None = None
+    finished_at: float | None = None
+
+
+class Packs:
+    def __init__(self, *, volume_dir: Path, baked_dir: Path, wheels: Path, markers: Path):
+        self.volume_dir = volume_dir
+        self.baked_dir = baked_dir
+        self.wheels = wheels
+        self.markers = markers   # container disk: deps installed in THIS container
+        self.installs: dict[str, Install] = {}
+        self._lock = asyncio.Lock()
+
+    def marker(self, name: str) -> Path:
+        return self.markers / f"{name}.deps_ok"
+
+    def present(self, name: str) -> bool:
+        """Source on disk and deps installed in this container (or baked)."""
+        if (self.baked_dir / name).is_dir():
+            return True
+        src = self.volume_dir / name
+        return src.is_dir() and (self.marker(name).exists() or not (src / "requirements.txt").exists())
+
+    def _move(self, inst: Install, event: PackEvent) -> None:
+        inst.state = transition(PACK_TABLE, inst.state, event)
+        if inst.state is not PackInstallState.FAILED:
+            inst.error = None
+
+    def request(self, spec: PackSpec) -> Install:
+        inst = self.installs.get(spec.dir)
+        if inst is None:
+            inst = self.installs[spec.dir] = Install(spec)
+        elif inst.state is PackInstallState.FAILED:
+            self._move(inst, PackEvent.RETRY)
+        return inst
+
+    async def run(self, inst: Install) -> bool:
+        async with self._lock:
+            match inst.state:
+                case PackInstallState.QUEUED:
+                    pass
+                case PackInstallState.INSTALLED:
+                    return True
+                case PackInstallState.CLONING | PackInstallState.INSTALLING_DEPS | PackInstallState.FAILED:
+                    return False
+            self._move(inst, PackEvent.START)
+            dest = self.volume_dir / inst.spec.dir
+            if not dest.is_dir():
+                ok = await self._clone(inst.spec, dest)
+                if not ok:
+                    self._move(inst, PackEvent.FAIL)
+                    inst.error = f"{inst.spec.dir} could not be downloaded from GitHub. Retry later."
+                    return False
+            self._move(inst, PackEvent.CLONED)
+            if not await self._deps(dest):
+                self._move(inst, PackEvent.FAIL)
+                inst.error = f"{inst.spec.dir}'s Python requirements could not be installed."
+                return False
+            self.markers.mkdir(parents=True, exist_ok=True)
+            self.marker(inst.spec.dir).touch()
+            self._move(inst, PackEvent.DEPS_INSTALLED)
+            inst.finished_at = time.time()
+            return True
+
+    async def _clone(self, spec: PackSpec, dest: Path) -> bool:
+        tmp = dest.with_name(f".{dest.name}.cloning")
+        shutil.rmtree(tmp, ignore_errors=True)
+        ref = spec.sha or "HEAD"
+        steps = [["git", "init", "-q", str(tmp)],
+                 ["git", "-C", str(tmp), "remote", "add", "origin", spec.repo],
+                 ["git", "-C", str(tmp), "fetch", "-q", "--depth=1", "origin", ref],
+                 ["git", "-C", str(tmp), "checkout", "-q", "FETCH_HEAD"]]
+        for cmd in steps:
+            if await _run(cmd, 600) != 0:
+                shutil.rmtree(tmp, ignore_errors=True)
+                return False
+        os.replace(tmp, dest)
+        return True
+
+    async def _deps(self, src: Path) -> bool:
+        req = src / "requirements.txt"
+        if not req.exists():
+            return True
+        self.wheels.mkdir(parents=True, exist_ok=True)
+        pip = [sys.executable, "-m", "pip"]
+        # Wheels land on the volume first so the boot hook can reinstall offline.
+        if await _run(pip + ["wheel", "-q", "-r", str(req), "-w", str(self.wheels)], 1800) != 0:
+            return False
+        return await _run(pip + ["install", "-q", "--no-index", "--find-links", str(self.wheels),
+                                 "-r", str(req)], 1800) == 0
+
+
+async def _run(cmd: list[str], timeout: float) -> int:
+    proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.DEVNULL,
+                                                stderr=asyncio.subprocess.DEVNULL)
+    try:
+        return await asyncio.wait_for(proc.wait(), timeout)
+    except asyncio.TimeoutError:
+        proc.kill()
+        return 1

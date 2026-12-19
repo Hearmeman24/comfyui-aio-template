@@ -1,0 +1,19 @@
+{
+  "template_repo": "https://github.com/Hearmeman24/comfyui-aio-template.git",
+  "branch": "master",
+  "provisioning_mode": "walk",
+  "flags": {},
+  "models_symlink": true,
+  "custom_nodes": {
+    "target": "image",
+    "repos": []
+  },
+  "sage": true,
+  "comfy_extra_args": "--disable-dynamic-vram",
+  "extra_model_paths": [
+    "refmods",
+    "text_cond",
+    "SEEDVR2"
+  ],
+  "lora_manager": false
+}

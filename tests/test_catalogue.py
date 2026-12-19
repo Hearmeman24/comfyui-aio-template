@@ -1,0 +1,84 @@
+"""Every gut.json tile resolved through the REAL provisioner.py against the four repos."""
+import json
+
+import pytest
+
+from aio.catalogue import Catalogue
+
+pytestmark = pytest.mark.usefixtures("source_dirs")
+
+
+@pytest.fixture(scope="module")
+def cat(runtime_dir, source_dirs, tmp_path_factory):
+    from aio import config
+    env = {"AIO_ROOT": str(tmp_path_factory.mktemp("vol")), "RUNTIME_DIR": str(runtime_dir),
+           "AIO_SOURCE_DIRS": json.dumps({k: str(v) for k, v in source_dirs.items()})}
+    return Catalogue(config.load(env))
+
+
+def test_sources_load(cat):
+    assert cat.source_errors == []
+    assert cat.clashes == set(), "an unaliased name clash disables tiles"
+
+
+def test_every_tile_resolves_into_the_merged_registry(cat):
+    for tile in cat.tiles:
+        res = cat.resolve(tile.id)
+        assert res.error is None, (tile.id, res.error)
+        assert res.files, tile.id
+        for f in res.files:
+            assert f.name in cat.merged, (tile.id, f.name)
+            assert f.rel == f"{cat.sources[tile.source].registry[f.name]['subdir']}/{f.name}"
+        if tile.id != "im101":
+            assert res.workflows, tile.id
+
+
+def test_per_workflow_tiles_install_only_their_workflows(cat):
+    for tile in cat.tiles:
+        if tile.workflows is not None:
+            assert sorted(cat.resolve(tile.id).workflows) == sorted(tile.workflows), tile.id
+
+
+def test_t2v_does_not_pull_the_r2v_only_set(cat):
+    r2v_only = {f.name for f in cat.resolve("minimax-r2v").files} - {
+        f.name for f in cat.resolve("minimax-t2v").files} - {f.name for f in cat.resolve("minimax-i2v").files}
+    t2v_names = {f.name for f in cat.resolve("minimax-t2v").files}
+    assert not (r2v_only & t2v_names)
+
+
+def test_ltx25_excludes_ltx23_and_keeps_gated(cat):
+    reg = cat.sources["ltx2"].registry
+    files = cat.resolve("ltx25").files
+    names = {f.name for f in files}
+    assert names == {n for n, e in reg.items() if e.get("flag") == "download_ltx25"}
+    assert not any("2.3" in n or "ltx23" in n.lower() for n in names)
+    assert any(f.gated for f in files), "gated entries must be resolved, not dropped"
+    assert sorted(cat.resolve("ltx25").workflows) == ["LTX2.5/video_ltx2_5_i2v.json",
+                                                       "LTX2.5/video_ltx2_5_t2v.json"]
+
+
+def test_precision_switch_changes_files(cat):
+    tile = cat.by_id["qwen-image-2512"]
+    groups = cat.precision_groups(tile)
+    assert [g["env"] for g in groups] == ["QWEN_IMAGE_PRECISION"]
+    a = {f.name for f in cat.resolve(tile.id, {"QWEN_IMAGE_PRECISION": "bf16"}).files}
+    b = {f.name for f in cat.resolve(tile.id, {"QWEN_IMAGE_PRECISION": "fp8"}).files}
+    assert a != b
+    ws = cat.resolve(tile.id, {"QWEN_IMAGE_PRECISION": "fp8"}).workflows
+    blob = b"".join(ws.values()).decode()
+    assert all(n in b for n in b) and any(n in blob for n in b - a)
+
+
+def test_im101_kit_brings_its_packs(cat):
+    from aio.packs import needed
+    tile = cat.by_id["im101"]
+    packs = needed([], cat.packs_for(tile), cat.cfg.comfy_dir / "custom_nodes")
+    assert "ComfyUI-SeedVR2_VideoUpscaler" in {p.dir for p in packs}
+
+
+def test_packs_derived_from_node_types(cat):
+    from aio.packs import needed
+    for tid in ("qwen-image-2512", "z-image"):
+        res = cat.resolve(tid)
+        got = {p.dir for p in needed(res.node_types, [], cat.cfg.comfy_dir / "custom_nodes")}
+        assert {"ComfyUI-Impact-Pack", "ComfyUI_essentials"} <= got, tid

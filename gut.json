@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "minimax": {
+      "repo": "Hearmeman24/comfyui-minimax",
+      "branch": "master"
+    },
+    "qwen": {
+      "repo": "Hearmeman24/comfyui-qwen-template",
+      "branch": "master"
+    },
+    "wan": {
+      "repo": "Hearmeman24/comfyui-wan",
+      "branch": "master"
+    },
+    "ltx2": {
+      "repo": "Hearmeman24/comfyui-ltx2",
+      "branch": "main"
+    }
+  },
+  "aliases": {
+    "qwen3.5_9b_w4a8_gptq.safetensors": "byte-identical in Comfy-Org/Qwen3.5 and Comfy-Org/MOSS-Image (HF x-linked-etag 4cc6a154, checked 2026-12-19)",
+    "rife426.pth": "byte-identical across sources (sha256 606421fe, checked 2026-12-19)",
+    "1x-ITF-SkinDiffDetail-Lite-v1.pth": "byte-identical across sources (sha256 94d368b6, checked 2026-12-19)"
+  },
+  "sections": [
+    {
+      "id": "minimax",
+      "title": "MiniMax H3",
+      "subtitle": "Video with sound, and H3 images"
+    },
+    {
+      "id": "kit",
+      "title": "InfluencerMaxxing 101 kit",
+      "subtitle": "Models for the kit's workflows",
+      "kit": true
+    },
+    {
+      "id": "image",
+      "title": "Image models",
+      "subtitle": "One tile per model"
+    },
+    {
+      "id": "wan",
+      "title": "Wan 2.2",
+      "subtitle": "One tile per workflow"
+    },
+    {
+      "id": "ltx",
+      "title": "LTX 2.5",
+      "subtitle": "Text and image to video"
+    }
+  ],
+  "tiles": [
+    {
+      "id": "minimax-t2v",
+      "section": "minimax",
+      "title": "Text to video",
+      "logo": "minimax",
+      "source": "minimax",
+      "flag": "download_minimax_h3",
+      "workflows": [
+        "MiniMax H3/MiniMax - T2V - Auto Prompt.json",
+        "MiniMax H3/MiniMax - T2V - Custom Prompt.json",
+        "MiniMax H3/Upscaling/MiniMax - T2V - Auto Prompt - Upscaling.json",
+        "MiniMax H3/Upscaling/MiniMax - T2V - Custom Prompt - Upscaling.json"
+      ]
+    },
+    {
+      "id": "minimax-i2v",
+      "section": "minimax",
+      "title": "Image to video",
+      "logo": "minimax",
+      "source": "minimax",
+      "flag": "download_minimax_h3",
+      "workflows": [
+        "MiniMax H3/MiniMax - I2V - Auto Prompt.json",
+        "MiniMax H3/MiniMax - I2V - Custom Prompt.json",
+        "MiniMax H3/Upscaling/MiniMax - I2V - Auto Prompt - Upscaling.json",
+        "MiniMax H3/Upscaling/MiniMax - I2V - Custom Prompt - Upscaling.json"
+      ]
+    },
+    {
+      "id": "minimax-r2v",
+      "section": "minimax",
+      "title": "Reference to video",
+      "logo": "minimax",
+      "source": "minimax",
+      "flag": "download_minimax_h3",
+      "workflows": [
+        "MiniMax H3/MiniMax - R2V - Auto Prompt.json",
+        "MiniMax H3/Upscaling/MiniMax - R2V - Auto Prompt - Upscaling.json"
+      ]
+    },
+    {
+      "id": "minimax-refmods",
+      "section": "minimax",
+      "title": "RefMods",
+      "logo": "minimax",
+      "source": "minimax",
+      "flag": "download_minimax_h3",
+      "workflows": [
+        "MiniMax H3/MiniMax - RefMod.json",
+        "MiniMax H3/RefMod Studio/RefMod - Audio.json",
+        "MiniMax H3/RefMod Studio/RefMod - Images.json",
+        "MiniMax H3/RefMod Studio/RefMod - Video.json"
+      ]
+    },
+    {
+      "id": "minimax-image",
+      "section": "minimax",
+      "title": "H3 Image",
+      "logo": "minimax",
+      "source": "minimax",
+      "flag": "download_minimax_image"
+    },
+    {
+      "id": "p-h3-image",
+      "section": "minimax",
+      "title": "P-H3 Image",
+      "logo": "minimax",
+      "source": "minimax",
+      "flag": "download_p_h3_image"
+    },
+    {
+      "id": "im101",
+      "section": "kit",
+      "title": "InfluencerMaxxing 101",
+      "logo": "im101",
+      "source": "qwen",
+      "flag": "influencer_maxxing",
+      "about_url": "https://hearmemanai.com/influencer-maxxing/?utm_source=runpod&utm_medium=aio-template&utm_campaign=im101"
+    },
+    {
+      "id": "qwen-image-2512",
+      "section": "image",
+      "title": "Qwen Image 2512",
+      "logo": "qwen",
+      "source": "qwen",
+      "flag": "DOWNLOAD_QWEN_IMAGE"
+    },
+    {
+      "id": "qwen-image-edit",
+      "section": "image",
+      "title": "Qwen Image Edit",
+      "logo": "qwen",
+      "source": "qwen",
+      "flag": "DOWNLOAD_QWEN_IMAGE_EDIT"
+    },
+    {
+      "id": "qwen-image-2-1",
+      "section": "image",
+      "title": "Qwen Image 2.1",
+      "logo": "qwen",
+      "source": "qwen",
+      "flag": "download_qwen_21"
+    },
+    {
+      "id": "z-image",
+      "section": "image",
+      "title": "Z-Image Turbo",
+      "logo": "zimage",
+      "source": "qwen",
+      "flag": "DOWNLOAD_Z_IMAGE"
+    },
+    {
+      "id": "krea-2",
+      "section": "image",
+      "title": "Krea 2",
+      "logo": "krea",
+      "source": "qwen",
+      "flag": "download_krea2"
+    },
+    {
+      "id": "boogu",
+      "section": "image",
+      "title": "Boogu",
+      "logo": "boogu",
+      "source": "qwen",
+      "flag": "download_boogu"
+    },
+    {
+      "id": "moss",
+      "section": "image",
+      "title": "MOSS Image",
+      "logo": "moss",
+      "source": "qwen",
+      "flag": "DOWNLOAD_MOSS"
+    },
+    {
+      "id": "ideogram-4-6",
+      "section": "image",
+      "title": "Ideogram 4.6",
+      "logo": "ideogram",
+      "source": "qwen",
+      "flag": "download_ideogram46"
+    },
+    {
+      "id": "flux-klein-3",
+      "section": "image",
+      "title": "Flux Klein 3",
+      "logo": "flux",
+      "source": "qwen",
+      "flag": "DOWNLOAD_KLEIN3"
+    },
+    {
+      "id": "wan22-t2v",
+      "section": "wan",
+      "title": "Text to video",
+      "logo": "wan",
+      "source": "wan",
+      "flag": "download_wan22",
+      "workflows": [
+        "Wan 2.2/Video Generation/Wan2.2_T2V.json"
+      ]
+    },
+    {
+      "id": "wan22-i2v",
+      "section": "wan",
+      "title": "Image to video",
+      "logo": "wan",
+      "source": "wan",
+      "flag": "download_wan22",
+      "workflows": [
+        "Wan 2.2/Video Generation/Wan2.2_I2V.json"
+      ]
+    },
+    {
+      "id": "wan22-t2i",
+      "section": "wan",
+      "title": "Text to image",
+      "logo": "wan",
+      "source": "wan",
+      "flag": "download_wan22",
+      "workflows": [
+        "Wan 2.2/Image Generation/Wan2.2_Text-To-Image.json"
+      ]
+    },
+    {
+      "id": "wan-scail-2",
+      "section": "wan",
+      "title": "SCAIL-2 motion transfer",
+      "logo": "wan",
+      "source": "wan",
+      "flag": "DOWNLOAD_SCAIL2"
+    },
+    {
+      "id": "ltx25",
+      "section": "ltx",
+      "title": "LTX 2.5",
+      "logo": "ltx",
+      "source": "ltx2",
+      "flag": "download_ltx25"
+    }
+  ],
+  "gpu_fit": {
+    "_note": "Owner's recommended GPUs per section (2026-12-19). min_vram_gb = the smallest recommended card's VRAM; below it the tile shows a warning. Never blocks an install.",
+    "minimax": {
+      "recommended": [
+        "RTX PRO 6000",
+        "H200",
+        "H100"
+      ],
+      "min_vram_gb": 80
+    },
+    "kit": {
+      "recommended": [
+        "RTX PRO 6000",
+        "H200",
+        "H100"
+      ],
+      "min_vram_gb": 80
+    },
+    "image": {
+      "recommended": [
+        "RTX 5090",
+        "RTX PRO 6000",
+        "H100",
+        "H200"
+      ],
+      "min_vram_gb": 32
+    },
+    "wan": {
+      "recommended": [
+        "H100",
+        "RTX PRO 6000",
+        "H200"
+      ],
+      "min_vram_gb": 80
+    },
+    "ltx": {
+      "recommended": [
+        "RTX 5090",
+        "RTX PRO 6000",
+        "H100",
+        "H200"
+      ],
+      "min_vram_gb": 32
+    }
+  },
+  "precision_defaults": {
+    "_note": "Owner's defaults (2026-12-19), override the source templates' own defaults. Users can change them per family.",
+    "minimax_quant": "int8",
+    "QWEN_IMAGE_PRECISION": "fp8",
+    "BOOGU_PRECISION": "fp8"
+  }
+}

@@ -1,0 +1,61 @@
+import type { Readiness } from "@/generated/states";
+import type { Job, Tile } from "./types";
+
+export type Tone = "brand" | "success" | "warning" | "info" | "destructive" | "muted";
+
+const LABEL: Record<Readiness, string> = {
+  not_installed: "Not installed",
+  queued: "Queued",
+  downloading: "Downloading",
+  saving_to_volume: "Saving to volume",
+  ready: "Ready",
+  missing_files: "Files missing",
+  needs_pack: "Installing nodes",
+  needs_restart: "Restart to load nodes",
+  needs_token: "Needs token",
+  update_available: "Update available",
+  unsupported: "Not supported",
+  failed: "Failed",
+};
+
+const TONE: Record<Readiness, Tone> = {
+  not_installed: "muted",
+  queued: "brand",
+  downloading: "brand",
+  saving_to_volume: "brand",
+  ready: "success",
+  missing_files: "warning",
+  needs_pack: "warning",
+  needs_restart: "warning",
+  needs_token: "warning",
+  update_available: "info",
+  unsupported: "muted",
+  failed: "destructive",
+};
+
+/** The tile's share of its running jobs, 0-100, or null when there is nothing to measure. */
+export function tilePercent(tile: Tile, jobs: Job[]): number | null {
+  const mine = jobs.filter((j) => j.tiles.includes(tile.id) && j.total);
+  const total = mine.reduce((a, j) => a + (j.total ?? 0), 0);
+  if (!total) return null;
+  return Math.round((mine.reduce((a, j) => a + Math.min(j.done_bytes, j.total ?? 0), 0) / total) * 100);
+}
+
+export function chip(tile: Tile, jobs: Job[]): { label: string; tone: Tone } {
+  let label = LABEL[tile.readiness];
+  if (tile.readiness === "downloading") {
+    const pct = tilePercent(tile, jobs);
+    if (pct !== null) label = `Downloading ${pct}%`;
+  }
+  if (tile.readiness === "needs_token") label = tile.files.some((f) => f.gated) ? "Needs HF token" : label;
+  return { label, tone: TONE[tile.readiness] };
+}
+
+/** Files are on this pod (or being copied to the volume): the tile can be uninstalled. */
+export const isInstalled = (r: Readiness) =>
+  r === "ready" || r === "needs_restart" || r === "update_available" || r === "saving_to_volume" || r === "needs_pack";
+
+/** The tile can start (or restart) a download now. */
+export const canInstall = (r: Readiness) => r === "not_installed" || r === "failed" || r === "missing_files";
+
+export const isBusy = (r: Readiness) => r === "queued" || r === "downloading";

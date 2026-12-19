@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/sora";
+@import "./theme.css";
+
+@custom-variant tablet-down (@media (max-width: 700px));
