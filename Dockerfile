@@ -20,7 +20,7 @@
 ARG BASE_IMAGE=hearmeman/comfyui-base:cu130-comfy0.48.0-96489a73-torch2.11.0
 
 # ---- web: static Next.js export ------------------------------------------
-FROM node:22-slim AS web
+FROM node:22.23.2-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
