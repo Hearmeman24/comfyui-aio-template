@@ -95,7 +95,7 @@ jobs:
       - run:
           name: App tests (pytest)
           command: |
-            python3 -m pip install --quiet aiohttp pytest
+            python3 -m pip install --quiet aiohttp pytest requests huggingface_hub
             tools/fetch_test_sources.sh >> "$BASH_ENV"
             source "$BASH_ENV"
             python3 -m pytest tests -q
