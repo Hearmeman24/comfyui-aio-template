@@ -670,7 +670,7 @@ class App:
         ctype = "video/mp4" if "optimized=true" in url else "image/jpeg"
         if beside and beside.is_file():
             return beside.read_bytes(), ctype
-        cache = self.cfg.state_dir / "media" / hashlib.sha1(url.encode()).hexdigest()
+        cache = self.cfg.state_dir / "media2" / hashlib.sha1(url.encode()).hexdigest()  # media/ held truncated copies
         if cache.is_file():
             return cache.read_bytes(), ctype
         got = await fetch_media(url)
@@ -752,10 +752,16 @@ async def fetch_media(url: str) -> tuple[bytes, str] | None:
             async with s.get(url) as r:
                 if r.status != 200 or (r.content_length or 0) > MEDIA_MAX:
                     return None
-                data = await r.content.read(MEDIA_MAX + 1)
-                if len(data) > MEDIA_MAX:
+                # read() with a size returns what is buffered, not the whole
+                # body: read to the end, capped, and check against the length.
+                data = bytearray()
+                async for chunk in r.content.iter_chunked(64 * 1024):
+                    data += chunk
+                    if len(data) > MEDIA_MAX:
+                        return None
+                if r.content_length is not None and len(data) != r.content_length:
                     return None
-                return data, r.headers.get("Content-Type", "application/octet-stream")
+                return bytes(data), r.headers.get("Content-Type", "application/octet-stream")
     except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
         return None
 

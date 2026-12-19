@@ -9,6 +9,7 @@ A pack already in /ComfyUI/custom_nodes is baked and skipped.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import shutil
 import sys
@@ -156,18 +157,58 @@ class Packs:
             return True
         self.wheels.mkdir(parents=True, exist_ok=True)
         pip = [sys.executable, "-m", "pip"]
+        log = self.markers / f"{src.name}.pip.log"
+        self.markers.mkdir(parents=True, exist_ok=True)
+        # Cache only what pip would add to this environment. A plain `pip wheel
+        # -r` resolves torch from PyPI too, and the image's torch==…+cu130 pin
+        # is not there, so any pack that depends on torch cannot resolve.
+        report = self.markers / f"{src.name}.report.json"
+        keep = self.markers / "keep-constraint.txt"
+        keep.write_text(keep_constraint())
+        if await _run(pip + ["install", "--dry-run", "--quiet", "--report", str(report),
+                             "-c", str(keep), "-r", str(req)], 1800, log) != 0:
+            return False
+        try:
+            items = json.loads(report.read_text()).get("install", [])
+        except (OSError, ValueError):
+            return False
+        pins = [f"{i['metadata']['name']}=={i['metadata']['version']}" for i in items]
         # Wheels land on the volume first so the boot hook can reinstall offline.
-        if await _run(pip + ["wheel", "-q", "-r", str(req), "-w", str(self.wheels)], 1800) != 0:
+        if pins and await _run(pip + ["wheel", "--no-deps", "-q", "-w", str(self.wheels)] + pins,
+                               1800, log) != 0:
             return False
         return await _run(pip + ["install", "-q", "--no-index", "--find-links", str(self.wheels),
-                                 "-r", str(req)], 1800) == 0
+                                 "-c", str(keep), "-r", str(req)], 1800, log) == 0
 
 
-async def _run(cmd: list[str], timeout: float) -> int:
-    proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.DEVNULL,
-                                                stderr=asyncio.subprocess.DEVNULL)
+# A pack may not move these: ComfyUI and the baked packs import them. pip then
+# picks older pack deps instead (ComfyUI_essentials: rembg 2.0.90, not a
+# Pillow 13 upgrade).
+KEEP = ("numpy", "pillow", "opencv-python", "opencv-python-headless", "opencv-contrib-python",
+        "safetensors", "transformers", "huggingface-hub", "onnxruntime-gpu")
+
+
+def keep_constraint() -> str:
+    from importlib import metadata
+    lines = []
+    for name in KEEP:
+        try:
+            lines.append(f"{name}=={metadata.version(name)}")
+        except metadata.PackageNotFoundError:
+            continue
+    return "\n".join(lines) + "\n"
+
+
+async def _run(cmd: list[str], timeout: float, log: Path | None = None) -> int:
+    out = open(log, "ab") if log else None
     try:
-        return await asyncio.wait_for(proc.wait(), timeout)
-    except asyncio.TimeoutError:
-        proc.kill()
-        return 1
+        proc = await asyncio.create_subprocess_exec(*cmd, stdout=out or asyncio.subprocess.DEVNULL,
+                                                    stderr=out or asyncio.subprocess.DEVNULL)
+        try:
+            return await asyncio.wait_for(proc.wait(), timeout)
+        except asyncio.TimeoutError:
+            proc.kill()
+            return 1
+    finally:
+        if out:
+            out.close()

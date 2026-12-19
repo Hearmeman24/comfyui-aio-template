@@ -47,11 +47,16 @@ class DownloadJob:
         return [local_stage / self.dest.name, self.dest.parent / ".hf_stage" / self.dest.name]
 
 
-def plain_error(raw: str | None) -> str:
+def plain_error(raw: str | None, civitai_without_token: bool = False) -> str:
     """A sentence a user can act on. Never the manager's raw text: it can hold
     a URL, and a presigned URL's query string is a live signature."""
     text = raw or ""
-    if re.search(r"\b40[13]\b|unauthori|forbidden|gated|GatedRepo", text, re.I):
+    # aria2c says only "exit status 24" (HTTP authorization failed) for a 401.
+    refused = re.search(r"\b40[13]\b|unauthori|forbidden|gated|GatedRepo|exit status 24\b", text, re.I)
+    if civitai_without_token and (refused or not text):
+        return ("CivitAI only lets signed-in accounts download this model. Add your CivitAI token "
+                "in Settings, then retry.")
+    if refused:
         return ("The server refused access. If this is a gated Hugging Face model, accept its "
                 "license on Hugging Face and add your token in Settings; for CivitAI, add your CivitAI token.")
     if re.search(r"\b404\b|not found|EntryNotFound|RepositoryNotFound", text, re.I):
@@ -280,7 +285,8 @@ class Jobs:
             self._move(job, JobEvent.FINISH)
         else:
             self._move(job, JobEvent.FAIL)
-            job.error = plain_error(entry.get("error"))
+            job.error = plain_error(entry.get("error"), civitai_without_token=
+                                    job.civitai and not self.civitai_token())
         self._tasks.pop(job.id, None)
         if self.on_settled:
             await self.on_settled(job)
