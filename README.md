@@ -41,14 +41,23 @@ the models and node packs the kit's workflows need. The kit itself is on
    once the files are on disk, a ready state. ComfyUI can be used while other tiles download.
 3. Open the workflows from ComfyUI's workflow browser on port 8188.
 
+New workflows I add to my MiniMax, Qwen Image, Wan and LTX templates show up in the app too. Press
+**Check for updates** on the Models page to fetch them without restarting the pod.
+
+Each section shows whether your GPU is a good fit. A check mark means it is fully supported. "Below
+recommended" means the model still runs, but ComfyUI moves part of it to system RAM, which is
+slower.
+
 The other pages:
 
 - **LoRAs:** add a LoRA from a CivitAI ID or link, a Hugging Face link or a direct URL. CivitAI
   links show the preview, base model and trigger words. You can delete the LoRAs you added here.
 - **Outputs:** browse what ComfyUI generated and download a selection as a zip.
 - **Status:** GPU, disk, ComfyUI state, and a restart button.
-- **Settings:** tokens, and the precision for each model family (int8, fp8, nvfp4 or bf16). The
-  default follows your GPU.
+- **Settings:** your Hugging Face, CivitAI and OpenRouter keys.
+
+Precision is set per model family with the gear next to a section's title. The defaults are int8 for
+MiniMax and fp8 for Qwen Image and Boogu. Changing it downloads the other version of the weights.
 
 Removing a tile deletes only the files the app downloaded for it, and keeps any file another
 installed tile still needs. Files you put there yourself are never touched.
@@ -70,7 +79,7 @@ A network volume is optional.
 - **Without one**, everything is on the container disk and is gone when the pod is terminated. The
   app shows a banner.
 
-Set the container disk to about 200 GB. A single large tile can be 30 GB or more.
+The template sets the container disk to 250 GB. The largest tiles are about 90 GB.
 
 New files are written to the pod's local disk first and then copied to the volume. A tile shows
 "Saving to volume" until that finishes. Keep the pod running until it does.
