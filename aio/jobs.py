@@ -41,6 +41,7 @@ class DownloadJob:
     error: str | None = None     # failed only
     pid: int | None = None       # running only
     reserved: int = 0            # local-stage bytes this job holds (running only)
+    peak: int = 0                # most bytes seen while running: progress never goes backwards
     created: float = field(default_factory=time.time)
 
     def stage_dirs(self, local_stage: Path) -> list[Path]:
@@ -118,7 +119,11 @@ class Jobs:
     def done_bytes(self, job: DownloadJob) -> int:
         match job.state:
             case DownloadJobState.RUNNING:
-                return sum(dir_bytes(d) for d in job.stage_dirs(self.local_stage) if d.is_dir())
+                # The finished file is moved out of the stage dirs before the job ends,
+                # so the bytes counted there drop to 0 for a moment: keep the high-water mark.
+                n = sum(dir_bytes(d) for d in job.stage_dirs(self.local_stage) if d.is_dir())
+                job.peak = max(job.peak, n)
+                return job.peak
             case DownloadJobState.DONE:
                 try:
                     return job.dest.stat().st_size
@@ -130,6 +135,8 @@ class Jobs:
     # -- writes -----------------------------------------------------------------
     def _move(self, job: DownloadJob, event: JobEvent) -> None:
         job.state = transition(JOB_TABLE, job.state, event)
+        if event is JobEvent.RETRY:
+            job.peak = 0
         if job.state is not DownloadJobState.RUNNING:
             job.pid = None
         if job.state is not DownloadJobState.FAILED:
