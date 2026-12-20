@@ -86,6 +86,8 @@ class App:
         self._resolver: loras_mod.Resolver | None = None
         self._refresh: asyncio.Task | None = None
         self._bg: list[asyncio.Task] = []
+        self.vol_quota: int | None = None   # bytes, from RunPod's API
+        self.vol_used: int | None = None    # bytes, measured on the volume
 
     # ---------------------------------------------------------------- helpers
     def owned_dests(self) -> list[Path]:
@@ -114,6 +116,15 @@ class App:
     def size_of(self, url: str) -> int | None:
         return self.sizes.get(url)
 
+    def volume_view(self) -> dict:
+        cfg = self.cfg
+        d = disk(cfg.root if cfg.volume_present else None)
+        if cfg.volume_present and d["total"] is None and self.vol_used is not None:
+            d["used"] = self.vol_used
+            if self.vol_quota:
+                d = {"free": max(0, self.vol_quota - self.vol_used), "total": self.vol_quota, "used": self.vol_used}
+        return {"present": cfg.volume_present, "used": None, **d}
+
     # ---------------------------------------------------------------- lifecycle
     async def start(self) -> None:
         for d in (self.cfg.container_dir, self.cfg.state_dir):
@@ -127,7 +138,8 @@ class App:
         await self.recover()
         self._bg += [asyncio.create_task(self._loop(self._heartbeat, 30)),
                      asyncio.create_task(self._loop(self._comfy_tick, 2)),
-                     asyncio.create_task(self._loop(self._fetch_sizes, 60))]
+                     asyncio.create_task(self._loop(self._fetch_sizes, 60)),
+                     asyncio.create_task(self._loop(self._volume_tick, 300))]
 
     async def stop(self) -> None:
         for t in self._bg:
@@ -199,6 +211,17 @@ class App:
             L.acquire_lock(self.lock_path, self.cfg.pod_id)
         else:
             L.release_lock(self.lock_path, self.cfg.pod_id)
+
+    async def _volume_tick(self) -> None:
+        # df on a RunPod network volume shows the whole storage cluster, so the volume's
+        # own size comes from RunPod's API (the pod's own key, which RunPod sets), and
+        # the space used is measured by walking the volume.
+        if not self.cfg.volume_present:
+            return
+        if self.vol_quota is None:
+            self.vol_quota = await volume_quota(os.environ.get("RUNPOD_API_KEY"), os.environ.get("RUNPOD_POD_ID"))
+        if shutil.disk_usage(self.cfg.root).total > SHARED_FS_BYTES:
+            self.vol_used = await asyncio.to_thread(tree_size, self.cfg.root)
 
     async def _comfy_tick(self) -> None:
         before = self.comfy.state
@@ -597,7 +620,7 @@ class App:
         return {
             "pod": {"gpu": self.gpu, "vram_gb": self.vram_gb,
                     "sage": "--use-sage-attention" in spec_argv,
-                    "volume": {"present": cfg.volume_present, **disk(cfg.root if cfg.volume_present else None)},
+                    "volume": self.volume_view(),
                     "container_disk": disk(Path("/"))},
             "comfy": {"state": self.comfy.state.value, "restart_blocked_reason": restart_reason,
                       "restart_needed": self.comfy.restart_needed},
@@ -748,6 +771,44 @@ def disk(path: Path | None) -> dict:
     if u.total > SHARED_FS_BYTES:
         return {"free": None, "total": None}
     return {"free": u.free, "total": u.total}
+
+
+def tree_size(root: Path) -> int:
+    """Bytes of regular files under root. Symlinks are skipped: a staged model's
+    symlink points at the pod's local disk, not the volume."""
+    total, stack = 0, [str(root)]
+    while stack:
+        try:
+            it = os.scandir(stack.pop())
+        except OSError:
+            continue
+        with it:
+            for e in it:
+                try:
+                    if e.is_dir(follow_symlinks=False):
+                        stack.append(e.path)
+                    elif e.is_file(follow_symlinks=False):
+                        total += e.stat(follow_symlinks=False).st_size
+                except OSError:
+                    pass
+    return total
+
+
+async def volume_quota(api_key: str | None, pod_id: str | None) -> int | None:
+    """The attached network volume's size in bytes, or None. Never raises."""
+    if not api_key or not pod_id or not re.fullmatch(r"[a-z0-9]+", pod_id):
+        return None
+    q = {"query": 'query { pod(input: {podId: "%s"}) { networkVolume { size } } }' % pod_id}
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as s:
+            async with s.post("https://api.runpod.io/graphql", json=q,
+                              headers={"Authorization": f"Bearer {api_key}"}) as r:
+                body = await r.json(content_type=None)
+        gb = (((body.get("data") or {}).get("pod") or {}).get("networkVolume") or {}).get("size")
+        return int(gb) * 10**9 if gb else None
+    except Exception:  # noqa: BLE001 - unknown size is shown as "used" only
+        log.info("network volume size unavailable from RunPod's API")
+        return None
 
 
 async def remote_size(session: aiohttp.ClientSession, url: str, hf_token: str | None) -> int | None:

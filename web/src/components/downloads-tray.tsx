@@ -39,7 +39,7 @@ export function DownloadsTray() {
   let title = "Downloads";
   let sub = "";
   if (active.length) {
-    title = `Downloading ${active.length} of ${jobs.length}`;
+    title = `Downloading · ${jobs.length - active.length} of ${jobs.length} done`;
     sub = [`${formatBytes(left)} left`, speed > 1e5 ? `${formatBytes(speed)}/s` : "", eta ? `${eta} to go` : ""].filter(Boolean).join(" · ");
   } else if (failed.length) {
     title = `${failed.length} ${failed.length === 1 ? "download" : "downloads"} failed`;
