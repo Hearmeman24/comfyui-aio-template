@@ -60,7 +60,7 @@ export const canInstall = (r: Readiness) => r === "not_installed" || r === "fail
 
 export const isBusy = (r: Readiness) => r === "queued" || r === "downloading";
 
-/** What a tile card shows: what Install downloads while it is not installed, else its full size. */
+/** What a tile card shows: what Install would download before it is installed, else its full size. */
 export function shownSize(tile: Tile): Bytes {
-  return !isInstalled(tile.readiness) && tile.download_size !== undefined ? tile.download_size : tile.size;
+  return tile.readiness === "not_installed" && tile.download_size !== undefined ? tile.download_size : tile.size;
 }
