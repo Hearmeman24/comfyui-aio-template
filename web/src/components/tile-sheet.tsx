@@ -7,7 +7,7 @@ import { GpuFit } from "@/components/gpu-fit";
 import { Chip } from "@/components/chip";
 import { api } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
-import { chip, canInstall, isBusy, isInstalled } from "@/lib/readiness";
+import { chip, canInstall, isBusy, isInstalled, shownSize } from "@/lib/readiness";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Tile } from "@/lib/types";
@@ -145,7 +145,7 @@ function SheetBody({ tile, family, onClose, onChangeSettings }: { tile: Tile; fa
                 disabled={working || !canInstall(tile.readiness)}
                 onClick={() => void install()}
               >
-                {isBusy(tile.readiness) ? c.label : `Install · ${formatBytes(tile.size)}`}
+                {isBusy(tile.readiness) ? c.label : `Install · ${formatBytes(shownSize(tile))}`}
               </Button>
             )}
           </>

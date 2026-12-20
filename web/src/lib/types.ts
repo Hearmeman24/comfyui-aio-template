@@ -48,6 +48,8 @@ export interface Tile {
   detail: string | null;
   size: Bytes;
   free_on_uninstall: Bytes;
+  /** Bytes not on the volume yet: what Install downloads. */
+  download_size?: Bytes;
   workflows: { name: string; path: string }[];
   files: TileFile[];
   precision: PrecisionGroup[];

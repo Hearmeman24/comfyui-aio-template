@@ -515,6 +515,7 @@ class App:
             # The parts not installed yet still show, so their sizes can be offered.
             dests = list(dict.fromkeys(dests + list(by_dest)))
         files, locs, gated, total = [], {}, set(), 0
+        left: int | None = 0  # bytes still to download; None when a missing file has no size
         for d in dests:
             f = by_dest.get(d)
             url = (f.url if f else self.ledger.files.get(d, {}).get("url"))
@@ -525,6 +526,8 @@ class App:
             elif total is not None:
                 total += size
             locs[d] = loc
+            if loc in (FileLocation.ABSENT, FileLocation.DANGLING) and left is not None:
+                left = None if size is None else left + size
             if f and f.gated:
                 gated.add(d)
             files.append({"name": Path(d).name, "size": size, "location": loc.value,
@@ -573,6 +576,7 @@ class App:
         return {"id": tile.id, "section": tile.section, "gpu_fit": fit, "title": tile.title, "logo": tile.logo,
                 "about_url": tile.about_url, "readiness": state.value, "detail": detail,
                 "size": total, "free_on_uninstall": free,
+                "download_size": left,
                 "workflows": [{"name": Path(r).stem, "path": r} for r in sorted(res.workflows)],
                 "files": files, "precision": precision, "packs": [p.dir for p in needed],
                 "update_available": update,
@@ -811,6 +815,29 @@ async def volume_quota(api_key: str | None, pod_id: str | None) -> int | None:
         return None
 
 
+HF_RESOLVE = re.compile(r"^/([^/]+/[^/]+)/resolve/([^/]+)/(.+)$")
+
+
+async def hf_listed_size(session: aiohttp.ClientSession, url: str) -> int | None:
+    """A gated repo refuses the file without a token, but its file listing is public,
+    so the size can be shown before the user adds a Hugging Face token."""
+    u = urlparse(url)
+    m = HF_RESOLVE.match(u.path)
+    if not m:
+        return None
+    repo, rev, path = m.groups()
+    folder = path.rsplit("/", 1)[0] if "/" in path else ""
+    api = f"https://huggingface.co/api/models/{repo}/tree/{rev}/{folder}".rstrip("/")
+    async with session.get(api) as r:
+        if r.status != 200:
+            return None
+        for f in await r.json(content_type=None):
+            if f.get("path") == path:
+                size = (f.get("lfs") or {}).get("size") or f.get("size")
+                return int(size) if size else None
+    return None
+
+
 async def remote_size(session: aiohttp.ClientSession, url: str, hf_token: str | None) -> int | None:
     # Follow redirects by hand (at most 5): the auth header only goes to Hugging Face, and a
     # renamed HF repo answers with a relative Location, which has to be joined to the URL.
@@ -827,6 +854,8 @@ async def remote_size(session: aiohttp.ClientSession, url: str, hf_token: str | 
                 if r.status in (301, 302, 307, 308) and r.headers.get("Location"):
                     url = urljoin(url, r.headers["Location"])
                     continue
+                if r.status in (401, 403) and host.endswith("huggingface.co"):
+                    return await hf_listed_size(session, url)
                 cr = r.headers.get("Content-Range", "")
                 total = cr.rsplit("/", 1)[1] if "/" in cr else ""
                 return int(total) if total.isdigit() else None

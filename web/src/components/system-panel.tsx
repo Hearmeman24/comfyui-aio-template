@@ -152,7 +152,7 @@ export function SystemPanel({ onStatus }: { onStatus: () => void }) {
           }
         />
         {comfy.restart_needed && <span className="pl-10 text-label-md text-brand">{blocked ? "New nodes are installed. Restart once the downloads finish." : "New nodes are installed. Restart ComfyUI to load them."}</span>}
-        <Row icon={Gpu} label="GPU" value={pod.gpu ?? "GPU not detected"} />
+        <Row icon={Gpu} label="GPU" value={pod.gpu ? pod.gpu.replace(/^NVIDIA /, "") : "GPU not detected"} />
         <Row icon={MemoryStick} label="VRAM" value={pod.vram_gb ? `${pod.vram_gb} GB VRAM` : "VRAM unknown"} />
         <Row icon={Zap} label="SageAttention" value={pod.sage ? "SageAttention on" : "SageAttention off"} tone={pod.sage ? undefined : "text-muted-foreground"} />
         <Row icon={Box} label="Container disk" value={`${formatBytes(pod.container_disk.free)} free on pod disk`} />
