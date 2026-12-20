@@ -82,6 +82,7 @@
   --spacing-control-sm: 36px;
   --spacing-hit: 28px; /* smallest hit area, above the 24px minimum */
   --spacing-thumb: 168px; /* LoRA preview image width */
+  --spacing-card-title: calc(2em * var(--text-title-sm--line-height)); /* two lines of a card title: every card's badge row sits on the same line */
   --spacing-banner: 340px; /* kit banner height: her whole face, text centred on the left */
   --spacing-panel: 360px; /* always-on system drawer on the right (desktop) */
   --spacing-panel-tray: 380px; /* downloads tray offset: the drawer plus its gap */
