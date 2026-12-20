@@ -226,3 +226,18 @@ def test_family_cleanup_matches_what_it_deletes(cfg_factory, source_dirs, tmp_pa
         assert not old.exists() and kept.exists()
         assert next(x for x in app.family_settings("image") if x["env"] == env)["cleanup"] is None
     asyncio.run(go())
+
+
+def test_progress_never_goes_backwards(tmp_path):
+    """The finished file leaves the stage dir before the job ends; progress must hold."""
+    jobs = Jobs(manager_py=Path("x"), work_dir=tmp_path, local_stage=tmp_path / "s", stage_local=False,
+                hf_token=lambda: None, civitai_token=lambda: None)
+    dest = tmp_path / "models/vae/a.safetensors"
+    job = jobs.ensure(dest, "https://h/a", total=100)
+    job.state = J.RUNNING
+    stage = job.stage_dirs(jobs.local_stage)[0]
+    stage.mkdir(parents=True)
+    (stage / "part").write_bytes(b"x" * 100)
+    assert jobs.done_bytes(job) == 100
+    (stage / "part").unlink()
+    assert jobs.done_bytes(job) == 100
