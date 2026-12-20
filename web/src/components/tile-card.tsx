@@ -1,6 +1,6 @@
 import { GpuFit } from "@/components/gpu-fit";
 import { Chip } from "@/components/chip";
-import { chip } from "@/lib/readiness";
+import { chip, shownSize } from "@/lib/readiness";
 import { formatBytes } from "@/lib/format";
 import type { Job, Tile } from "@/lib/types";
 
@@ -20,7 +20,9 @@ export function TileCard({ tile, jobs, onOpen }: { tile: Tile; jobs: Job[]; onOp
       <div className="flex w-full flex-col gap-2 p-4">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-title-sm">{tile.title}</span>
-          <span className="text-label-md whitespace-nowrap text-muted-foreground">{formatBytes(tile.size, "")}</span>
+          <span className="text-label-md whitespace-nowrap text-muted-foreground" title={shownSize(tile) !== tile.size && tile.size !== null ? `${formatBytes(tile.size)} in total, part of it already on your volume` : undefined}>
+            {formatBytes(shownSize(tile), "")}
+          </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
           <Chip tone={c.tone}>{c.label}</Chip>

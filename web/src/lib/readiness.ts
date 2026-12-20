@@ -1,5 +1,5 @@
 import type { Readiness } from "@/generated/states";
-import type { Job, Tile } from "./types";
+import type { Bytes, Job, Tile } from "./types";
 
 export type Tone = "brand" | "success" | "warning" | "info" | "destructive" | "muted";
 
@@ -59,3 +59,8 @@ export const isInstalled = (r: Readiness) =>
 export const canInstall = (r: Readiness) => r === "not_installed" || r === "failed" || r === "missing_files";
 
 export const isBusy = (r: Readiness) => r === "queued" || r === "downloading";
+
+/** What a tile card shows: what Install downloads while it is not installed, else its full size. */
+export function shownSize(tile: Tile): Bytes {
+  return !isInstalled(tile.readiness) && tile.download_size !== undefined ? tile.download_size : tile.size;
+}

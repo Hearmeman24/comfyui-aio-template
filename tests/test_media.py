@@ -75,3 +75,30 @@ def test_remote_size_follows_a_relative_redirect():
             await runner.cleanup()
 
     assert asyncio.run(go()) == 9384670680
+
+
+
+def test_gated_repo_size_comes_from_the_public_listing():
+    """A gated repo answers 401 without a token; its file listing still gives the size."""
+    from aiohttp import ClientSession
+
+    async def go():
+        async def tree(req):
+            return web.json_response([{"path": "dm/other.safetensors", "size": 5},
+                                      {"path": "dm/model.safetensors", "size": 1, "lfs": {"size": 9588217306}}])
+        app = web.Application()
+        app.router.add_get("/api/models/o/r/tree/main/dm", tree)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        try:
+            async with ClientSession() as s:
+                real_get = s.get
+                s.get = lambda u, **k: real_get(u.replace("https://huggingface.co", f"http://127.0.0.1:{port}"), **k)
+                return await server.hf_listed_size(s, "https://huggingface.co/o/r/resolve/main/dm/model.safetensors")
+        finally:
+            await runner.cleanup()
+
+    assert asyncio.run(go()) == 9588217306
