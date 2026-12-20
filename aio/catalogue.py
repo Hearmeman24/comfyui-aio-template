@@ -67,6 +67,7 @@ class Tile:
     workflows: list[str] | None
     about_url: str | None
     raw: dict = field(default_factory=dict)
+    parts: list[dict] = field(default_factory=list)  # [{id, title, models}] a user installs one by one
 
 
 # --- pure helpers ------------------------------------------------------------
@@ -113,7 +114,7 @@ def build_tiles(gut: dict, wf_roots: dict[str, Path]) -> list[Tile]:
         wfs = matched.get(t["id"]) if "folder" in t else t.get("workflows")
         tiles.append(Tile(id=t["id"], section=t["section"], title=t["title"], logo=t.get("logo", ""),
                           source=t["source"], flag=t["flag"], workflows=wfs,
-                          about_url=t.get("about_url"), raw=t))
+                          about_url=t.get("about_url"), raw=t, parts=list(t.get("parts") or [])))
     for sec, (proto, fs) in more.items():
         m = sections[sec]["more"]
         last = max(i for i, t in enumerate(tiles) if t.section == sec)
@@ -155,16 +156,44 @@ def node_types(doc) -> set[str]:
     return out
 
 
+def loader_values(text: str) -> str:
+    """The widget values of a workflow's nodes (subgraphs included), notes left
+    out: a model a note or a download link only mentions is not loaded."""
+    try:
+        doc = json.loads(text)
+    except ValueError:
+        return text
+    if not isinstance(doc, dict):
+        return ""
+    subgraphs = (doc.get("definitions") or {}).get("subgraphs") or []
+    out = []
+    for group in [doc.get("nodes") or []] + [sg.get("nodes") or [] for sg in subgraphs]:
+        for n in group:
+            if isinstance(n, dict) and n.get("type") not in ("MarkdownNote", "Note"):
+                out.append(json.dumps(n.get("widgets_values")))
+    return "\n".join(out)
+
+
+def part_files(files: list, parts: list[dict], chosen) -> list:
+    """The files a kit installs for the chosen parts. A file no part lists is
+    always installed."""
+    if not parts:
+        return list(files)
+    listed = {m for p in parts for m in p.get("models") or []}
+    want = {m for p in parts if p["id"] in chosen for m in p.get("models") or []}
+    return [f for f in files if f.name in want or f.name not in listed]
+
+
 def tile_swap_groups(template: dict, flag: str, wf_texts: list[str] | None) -> list[dict]:
     """The source's swap groups that apply to this flag. For a per-workflow tile
-    a role is kept only if one of its profile files appears in the tile's own
+    a role is kept only if one of its profile files is loaded by the tile's own
     workflows, so the T2V tile does not pull the R2V model."""
     groups = []
     for g in template.get("swap_groups") or []:
         if flag not in (g.get("flags") or []):
             continue
         if wf_texts is not None:
-            blob = "\n".join(wf_texts)
+            blob = "\n".join(loader_values(t) for t in wf_texts)
             roles = {role for prof in g["profiles"].values() for role, f in prof.items()
                      if f in blob}
             if not roles:
@@ -380,6 +409,13 @@ class Catalogue:
                 files.append(ResolvedFile(name, rel, parts[0],
                                           float(parts[2]) if len(parts) > 2 else None,
                                           bool(entry.get("gated"))))
+            # A swap-group model the tile's workflows never load (a note or link
+            # only names it) is left out, though the provisioner found the name.
+            if tile.workflows is not None:
+                every = {f for g in src.template.get("swap_groups") or [] if tile.flag in (g.get("flags") or [])
+                         for prof in g["profiles"].values() for f in prof.values()}
+                kept = {f for g in groups for prof in g["profiles"].values() for f in prof.values()}
+                files = [f for f in files if f.name not in every - kept]
             workflows, types = {}, set()
             wf_root = t / "wf"
             for p in sorted(wf_root.rglob("*.json")) if wf_root.is_dir() else []:

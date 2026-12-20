@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { DownloadsTray } from "@/components/downloads-tray";
+import { Notice } from "@/components/notice";
+import { SystemPanel } from "@/components/system-panel";
 import { Header, PAGES, type PageId } from "@/components/header";
 import { AppStateProvider, useApp } from "@/lib/app-state";
 import { LorasPage } from "@/views/loras-page";
@@ -48,25 +50,28 @@ function Shell() {
 
   const noVolume = state ? !state.pod.volume.present : false;
   return (
-    <div className="min-h-dvh pb-32">
+    <div className="min-h-dvh pb-32 desktop:pr-panel">
       <Header page={page} onPage={go} />
       <main className="mx-auto flex w-full max-w-content flex-col gap-6 px-5 pt-2 tablet:px-gutter">
         {offline && (
-          <p role="alert" className="rounded-box bg-surface p-4 text-body-sm text-destructive-hover shadow-hairline">
+          <Notice tone="error" role="alert" title="Can't reach this pod">
             {offline}
-          </p>
+          </Notice>
         )}
         {noVolume && (
-          <p role="status" className="rounded-box bg-surface p-4 text-body-sm text-muted-foreground shadow-hairline">
-            No network volume is attached. Models, LoRAs and outputs are saved on this pod&rsquo;s own disk, so they are lost when the pod is terminated. To keep them, deploy with a network volume.
-          </p>
+          <Notice tone="warning" title="No network volume attached">
+            Models, LoRAs and outputs are saved on this pod&rsquo;s own disk and are lost when the pod is terminated. To keep them, deploy with a network volume.
+          </Notice>
         )}
         {page === "models" && <ModelsPage />}
         {page === "loras" && <LorasPage />}
         {page === "outputs" && <OutputsPage />}
         {page === "status" && <StatusPage />}
-        {page === "settings" && <SettingsPage />}
+        {page === "settings" && <SettingsPage onStatus={() => go("status")} />}
       </main>
+      <aside aria-label="System" className="fixed inset-y-0 right-0 hidden w-panel overflow-y-auto border-l border-border bg-surface px-5 py-6 desktop:block">
+        <SystemPanel onStatus={() => go("status")} />
+      </aside>
       <DownloadsTray />
       <Toasts />
     </div>

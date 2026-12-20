@@ -39,13 +39,6 @@ def test_per_workflow_tiles_install_only_their_workflows(cat):
             assert sorted(cat.resolve(tile.id).workflows) == sorted(tile.workflows), tile.id
 
 
-def test_t2v_does_not_pull_the_r2v_only_set(cat):
-    r2v_only = {f.name for f in cat.resolve("minimax-r2v").files} - {
-        f.name for f in cat.resolve("minimax-t2v").files} - {f.name for f in cat.resolve("minimax-i2v").files}
-    t2v_names = {f.name for f in cat.resolve("minimax-t2v").files}
-    assert not (r2v_only & t2v_names)
-
-
 def test_ltx25_excludes_ltx23_and_keeps_gated(cat):
     reg = cat.sources["ltx2"].registry
     files = cat.resolve("ltx25").files
@@ -82,3 +75,19 @@ def test_packs_derived_from_node_types(cat):
         res = cat.resolve(tid)
         got = {p.dir for p in needed(res.node_types, [], cat.cfg.comfy_dir / "custom_nodes")}
         assert {"ComfyUI-Impact-Pack", "ComfyUI_essentials"} <= got, tid
+
+
+def test_minimax_tiles_split_by_model(cat):
+    names = lambda tid: {f.name for f in cat.resolve(tid).files}
+    fl2va = "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+    ref2va = "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+    assert fl2va in names("minimax-fl2va") and ref2va not in names("minimax-fl2va")
+    assert ref2va in names("minimax-ref2va") and fl2va not in names("minimax-ref2va")
+    assert {fl2va, ref2va} <= names("minimax-upscaling")
+    assert all(w.startswith("MiniMax H3/Upscaling/") for w in cat.resolve("minimax-upscaling").workflows)
+
+
+def test_kit_parts_cover_every_kit_model(cat):
+    tile = cat.by_id["im101"]
+    listed = {m for p in tile.parts for m in p["models"]}
+    assert {f.name for f in cat.resolve("im101").files} == listed

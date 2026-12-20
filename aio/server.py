@@ -10,7 +10,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import aiohttp
 from aiohttp import web
@@ -122,6 +122,8 @@ class App:
         loop = asyncio.get_running_loop()
         self.catalogue = await loop.run_in_executor(
             None, lambda: catalogue_mod.Catalogue(self.cfg, refresh=self.refresh_sources))
+        if L.migrate_renamed(self.ledger.data, self.catalogue.gut.get("renamed_tiles") or {}):
+            self.ledger.save()
         await self.recover()
         self._bg += [asyncio.create_task(self._loop(self._heartbeat, 30)),
                      asyncio.create_task(self._loop(self._comfy_tick, 2)),
@@ -249,7 +251,9 @@ class App:
             out[g["env"]] = c if c in g["profiles"] else catalogue_mod.recommended_profile(g, self.compute_cap, cat.gut.get("precision_defaults"))
         return out
 
-    async def install(self, tile_id: str, precision: dict | None = None) -> None:
+    async def install(self, tile_id: str, precision: dict | None = None, parts: list[str] | None = None) -> None:
+        """Install (or update) a tile. A kit with parts installs the chosen parts
+        plus any already installed; with none chosen, the installed ones, or all."""
         cat = self.cat()
         tile = cat.by_id.get(tile_id)
         if not tile:
@@ -265,13 +269,27 @@ class App:
         self.take_lock()
         self.ledger.data.setdefault("precision", {}).update(res.precision)
         old = self.ledger.tiles.get(tile_id, {})
-        dests = [str(self.dest(f.rel)) for f in res.files]
+        chosen: list[str] = []
+        files = res.files
+        if tile.parts:
+            ids = [p["id"] for p in tile.parts]
+            if any(p not in ids for p in parts or []):
+                raise UserError("That part is not offered for this kit.")
+            have = old.get("parts", ids if old else [])
+            asked = parts if parts is not None else ([] if old else ids)
+            chosen = [i for i in ids if i in set(have) | set(asked)]
+            if not chosen:
+                raise UserError("Pick at least one part of the kit to install.")
+            files = catalogue_mod.part_files(res.files, tile.parts, chosen)
+        dests = [str(self.dest(f.rel)) for f in files]
         stale = sorted((set(old.get("files", [])) | set(old.get("old_files", []))) - set(dests))
         entry = {"files": dests, "old_files": stale, "precision": res.precision,
                  "resolved_hash": res.hash, "workflows": dict(old.get("workflows", {})),
                  "packs": []}
+        if tile.parts:
+            entry["parts"] = chosen
         hf = bool(self.tokens.get("hf"))
-        for f, d in zip(res.files, dests):
+        for f, d in zip(files, dests):
             dest = Path(d)
             loc = file_location(dest, self.cfg.local_stage)
             known = self.ledger.files.get(d)
@@ -470,6 +488,9 @@ class App:
         res = cat.resolve(tile.id, prec)
         by_dest = {str(self.dest(f.rel)): f for f in res.files}
         dests = installed["files"] if installed else list(by_dest)
+        if installed and tile.parts:
+            # The parts not installed yet still show, so their sizes can be offered.
+            dests = list(dict.fromkeys(dests + list(by_dest)))
         files, locs, gated, total = [], {}, set(), 0
         for d in dests:
             f = by_dest.get(d)
@@ -531,7 +552,12 @@ class App:
                 "size": total, "free_on_uninstall": free,
                 "workflows": [{"name": Path(r).stem, "path": r} for r in sorted(res.workflows)],
                 "files": files, "precision": precision, "packs": [p.dir for p in needed],
-                "update_available": update}
+                "update_available": update,
+                "groups": [{"id": p["id"], "label": p["title"],
+                            "files": [Path(d).name for d in dests
+                                      if Path(d).name in set(p.get("models") or [])],
+                            "installed": bool(installed) and p["id"] in installed.get("parts", [])}
+                           for p in tile.parts] or None}
 
     def job_view(self, j) -> dict:
         return {"id": j.id, "kind": j.kind, "name": j.name, "state": j.state.value,
@@ -725,22 +751,24 @@ def disk(path: Path | None) -> dict:
 
 
 async def remote_size(session: aiohttp.ClientSession, url: str, hf_token: str | None) -> int | None:
-    headers = {"Range": "bytes=0-0"}
-    host = urlparse(url).hostname or ""
-    if host.endswith("huggingface.co") and hf_token:
-        headers["Authorization"] = f"Bearer {hf_token}"
+    # Follow redirects by hand (at most 5): the auth header only goes to Hugging Face, and a
+    # renamed HF repo answers with a relative Location, which has to be joined to the URL.
     try:
-        async with session.get(url, headers=headers, allow_redirects=False) as r:
-            linked = r.headers.get("X-Linked-Size")
-            if linked and linked.isdigit():
-                return int(linked)
-            if r.status in (301, 302, 307, 308) and r.headers.get("Location"):
-                async with session.get(r.headers["Location"], headers={"Range": "bytes=0-0"}) as r2:
-                    cr = r2.headers.get("Content-Range", "")
-                    return int(cr.rsplit("/", 1)[1]) if "/" in cr and cr.rsplit("/", 1)[1].isdigit() else None
-            cr = r.headers.get("Content-Range", "")
-            if "/" in cr and cr.rsplit("/", 1)[1].isdigit():
-                return int(cr.rsplit("/", 1)[1])
+        for _ in range(5):
+            headers = {"Range": "bytes=0-0"}
+            host = urlparse(url).hostname or ""
+            if host.endswith("huggingface.co") and hf_token:
+                headers["Authorization"] = f"Bearer {hf_token}"
+            async with session.get(url, headers=headers, allow_redirects=False) as r:
+                linked = r.headers.get("X-Linked-Size")
+                if linked and linked.isdigit():
+                    return int(linked)
+                if r.status in (301, 302, 307, 308) and r.headers.get("Location"):
+                    url = urljoin(url, r.headers["Location"])
+                    continue
+                cr = r.headers.get("Content-Range", "")
+                total = cr.rsplit("/", 1)[1] if "/" in cr else ""
+                return int(total) if total.isdigit() else None
     except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError):
         return None
     return None
@@ -788,7 +816,10 @@ def build(app_state: App) -> web.Application:
     @routes.post("/api/tiles/{id}/install")
     async def install(req):
         b = await body(req)
-        await A.install(req.match_info["id"], b.get("precision") or None)
+        parts = b.get("groups")
+        if parts is not None and not (isinstance(parts, list) and all(isinstance(p, str) for p in parts)):
+            raise UserError("Pick the kit parts to install.")
+        await A.install(req.match_info["id"], b.get("precision") or None, parts)
         return web.json_response({"ok": True})
 
     @routes.post("/api/tiles/{id}/update")

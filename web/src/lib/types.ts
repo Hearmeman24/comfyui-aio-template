@@ -52,6 +52,8 @@ export interface Tile {
   packs: string[];
   update_available: boolean;
   gpu_fit: { status: GpuFitStatus; detail: string };
+  /** Parts of a kit a user can install on their own; files are names in `files`. Null for other tiles. */
+  groups?: { id: string; label: string; files: string[]; installed: boolean }[] | null;
 }
 
 export interface Job {

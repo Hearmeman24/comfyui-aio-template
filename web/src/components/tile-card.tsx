@@ -11,9 +11,9 @@ export function TileCard({ tile, jobs, onOpen }: { tile: Tile; jobs: Job[]; onOp
       type="button"
       onClick={onOpen}
       aria-label={`${tile.title}, ${c.label}`}
-      className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface text-left hover:border-border-strong"
+      className="flex flex-col rounded-xl border border-border bg-surface text-left transition-colors hover:border-border-strong"
     >
-      <div className="flex h-32 w-full items-center justify-center bg-surface-raised">
+      <div className="flex h-32 w-full items-center justify-center rounded-t-xl bg-surface-raised">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/${tile.logo}.webp`} alt="" className="size-16 rounded-xl shadow-overlay" />
       </div>

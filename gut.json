@@ -27,7 +27,6 @@
     {
       "id": "minimax",
       "title": "MiniMax H3",
-      "subtitle": "Video with sound, and H3 images",
       "more": {
         "id": "minimax-more",
         "title": "More MiniMax workflows"
@@ -36,18 +35,15 @@
     {
       "id": "kit",
       "title": "InfluencerMaxxing 101 kit",
-      "subtitle": "Models for the kit's workflows",
       "kit": true
     },
     {
       "id": "image",
-      "title": "Image models",
-      "subtitle": "One tile per model"
+      "title": "Image models"
     },
     {
       "id": "wan",
       "title": "Wan 2.2",
-      "subtitle": "One tile per workflow",
       "more": {
         "id": "wan22-more",
         "title": "More Wan 2.2 workflows"
@@ -56,50 +52,39 @@
     },
     {
       "id": "ltx",
-      "title": "LTX 2.5",
-      "subtitle": "Text and image to video"
+      "title": "LTX 2.5"
     }
   ],
   "tiles": [
     {
-      "id": "minimax-t2v",
+      "id": "minimax-fl2va",
+      "title": "Text and image to video",
+      "match": "^(?!Upscaling/).*\\b(T2V|I2V)\\b",
       "section": "minimax",
-      "title": "Text to video",
       "logo": "minimax",
       "source": "minimax",
       "flag": "download_minimax_h3",
-      "folder": "MiniMax H3",
-      "match": "\\bT2V\\b"
+      "folder": "MiniMax H3"
     },
     {
-      "id": "minimax-i2v",
+      "id": "minimax-ref2va",
+      "title": "Reference to video and RefMods",
+      "match": "^(?!Upscaling/).*(\\bR2V\\b|RefMod)",
       "section": "minimax",
-      "title": "Image to video",
       "logo": "minimax",
       "source": "minimax",
       "flag": "download_minimax_h3",
-      "folder": "MiniMax H3",
-      "match": "\\bI2V\\b"
+      "folder": "MiniMax H3"
     },
     {
-      "id": "minimax-r2v",
+      "id": "minimax-upscaling",
+      "title": "Upscaling",
+      "match": "^Upscaling/",
       "section": "minimax",
-      "title": "Reference to video",
       "logo": "minimax",
       "source": "minimax",
       "flag": "download_minimax_h3",
-      "folder": "MiniMax H3",
-      "match": "\\bR2V\\b"
-    },
-    {
-      "id": "minimax-refmods",
-      "section": "minimax",
-      "title": "RefMods",
-      "logo": "minimax",
-      "source": "minimax",
-      "flag": "download_minimax_h3",
-      "folder": "MiniMax H3",
-      "match": "RefMod"
+      "folder": "MiniMax H3"
     },
     {
       "id": "minimax-image",
@@ -124,7 +109,50 @@
       "logo": "im101",
       "source": "qwen",
       "flag": "influencer_maxxing",
-      "about_url": "https://hearmemanai.com/influencer-maxxing/?utm_source=runpod&utm_medium=aio-template&utm_campaign=im101"
+      "about_url": "https://hearmemanai.com/influencer-maxxing/?utm_source=runpod&utm_medium=aio-template&utm_campaign=im101",
+      "parts": [
+        {
+          "id": "photos",
+          "title": "Text and image to image",
+          "models": [
+            "krea2_turbo_bf16.safetensors",
+            "qwen3vl_4b_bf16.safetensors",
+            "qwen3vl_4b_fp8_scaled.safetensors",
+            "qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors",
+            "Wan2_1_VAE_fp32.safetensors",
+            "Krea2_TextFusion_Refusal_Reduction.safetensors",
+            "seedvr2_ema_7b_fp16.safetensors",
+            "ema_vae_fp16.safetensors"
+          ]
+        },
+        {
+          "id": "carousel",
+          "title": "Carousel generator",
+          "models": [
+            "minimax_h3_image_pruned_int8_convrot.safetensors",
+            "qwen3.5_9b_w4a8_gptq.safetensors",
+            "ostris_h3_image_vae_fp16.safetensors",
+            "H3_Image_Fidelity_E10.safetensors",
+            "qwen3vl_32b_minimax_h3_int8_convrot.safetensors"
+          ]
+        },
+        {
+          "id": "swap",
+          "title": "Character swapper",
+          "models": [
+            "h3_character_swap_v1.5.safetensors",
+            "minimax_h3_ref2va_int8_convrot.safetensors",
+            "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+            "minimax_h3_video_vae_fp16.safetensors",
+            "minimax_h3_audio_vae_fp32.safetensors",
+            "minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors",
+            "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+            "minimax_h3_open_regenerate_2k_refiner_rank_384_bf16.safetensors",
+            "sam3.1_multiplex_fp16.safetensors",
+            "taeh3.safetensors"
+          ]
+        }
+      ]
     },
     {
       "id": "qwen-image-2512",
@@ -295,5 +323,12 @@
     "minimax_quant": "int8",
     "QWEN_IMAGE_PRECISION": "fp8",
     "BOOGU_PRECISION": "fp8"
+  },
+  "renamed_tiles": {
+    "_note": "Old tile id -> new one. Volumes that installed an old tile are moved over at start-up.",
+    "minimax-t2v": "minimax-fl2va",
+    "minimax-i2v": "minimax-fl2va",
+    "minimax-r2v": "minimax-ref2va",
+    "minimax-refmods": "minimax-ref2va"
   }
 }

@@ -47,7 +47,7 @@ const enc = encodeURIComponent;
 
 export const api = {
   state: () => request<AppState>("GET", "/api/state"),
-  install: (tile: string) => request<{ ok: true }>("POST", `/api/tiles/${enc(tile)}/install`, {}),
+  install: (tile: string, groups?: string[]) => request<{ ok: true }>("POST", `/api/tiles/${enc(tile)}/install`, groups ? { groups } : {}),
   uninstall: (tile: string, confirmOtherPods = false) =>
     request<{ ok: true; freed: Bytes }>("POST", `/api/tiles/${enc(tile)}/uninstall`, { confirm_other_pods: confirmOtherPods }),
   update: (tile: string) => request<{ ok: true }>("POST", `/api/tiles/${enc(tile)}/update`),
