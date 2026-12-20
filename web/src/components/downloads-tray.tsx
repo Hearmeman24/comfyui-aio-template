@@ -51,7 +51,7 @@ export function DownloadsTray() {
   }
 
   return (
-    <div className="fixed right-5 bottom-5 z-tray w-[calc(100%-2.5rem)] max-w-tray overflow-hidden rounded-box bg-surface-raised shadow-tray">
+    <div className="fixed right-5 bottom-5 z-tray desktop:right-panel-tray w-[calc(100%-2.5rem)] max-w-tray overflow-hidden rounded-box bg-surface-raised shadow-tray">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

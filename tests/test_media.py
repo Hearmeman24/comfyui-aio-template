@@ -48,3 +48,30 @@ def test_keep_constraint_pins_installed_core_packages():
         assert f"numpy=={metadata.version('numpy')}" in text
     except metadata.PackageNotFoundError:
         assert "numpy" not in text
+
+
+def test_remote_size_follows_a_relative_redirect():
+    """A renamed Hugging Face repo answers 307 with a relative Location."""
+    from aiohttp import ClientSession
+
+    async def go():
+        async def old(req):
+            raise web.HTTPTemporaryRedirect("/new/model.safetensors")
+
+        async def new(req):
+            return web.Response(status=206, body=b"x", headers={"Content-Range": "bytes 0-0/9384670680"})
+        app = web.Application()
+        app.router.add_get("/old/model.safetensors", old)
+        app.router.add_get("/new/model.safetensors", new)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        try:
+            async with ClientSession() as s:
+                return await server.remote_size(s, f"http://127.0.0.1:{port}/old/model.safetensors", None)
+        finally:
+            await runner.cleanup()
+
+    assert asyncio.run(go()) == 9384670680

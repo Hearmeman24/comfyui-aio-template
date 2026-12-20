@@ -67,6 +67,26 @@ class Ledger:
 
 # --- pure functions ----------------------------------------------------------
 
+def migrate_renamed(data: dict, renamed: dict) -> bool:
+    """Move installed tiles whose id gut.json renamed (old -> new) onto the new
+    id, merging when several old tiles became one. The new tile shows as
+    update_available, and updating it fetches whatever it now needs."""
+    changed = False
+    for old, new in renamed.items():
+        entry = data["tiles"].pop(old, None) if isinstance(new, str) and not old.startswith("_") else None
+        if entry is None:
+            continue
+        cur = data["tiles"].setdefault(new, {"files": [], "old_files": [], "precision": {}, "workflows": {},
+                                             "packs": [], "resolved_hash": ""})
+        for k in ("files", "old_files", "packs"):
+            cur[k] = list(dict.fromkeys(cur.get(k, []) + entry.get(k, [])))
+        cur["workflows"] = {**entry.get("workflows", {}), **cur.get("workflows", {})}
+        cur["precision"] = {**entry.get("precision", {}), **cur.get("precision", {})}
+        cur["resolved_hash"] = ""   # differs from any real hash: shows as an update
+        changed = True
+    return changed
+
+
 def file_tiles(tiles: dict) -> dict[str, list[str]]:
     """dest -> installed tiles listing it."""
     out: dict = {}

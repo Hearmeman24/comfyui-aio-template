@@ -113,3 +113,41 @@ def test_legacy_false_profile_is_accepted_not_offered():
     g = {"profiles": dict.fromkeys(["int8", "fp8", "nvfp4", "false", "bf16"])}
     assert profile_options(g) == ["int8", "fp8", "nvfp4", "bf16"]
     assert legacy_profile("false", g) == "bf16" and legacy_profile("fp8", g) == "fp8"
+
+
+def test_part_files_keeps_shared_and_unlisted_files():
+    from types import SimpleNamespace as N
+    from aio.catalogue import part_files
+    files = [N(name=n) for n in ("krea", "h3img", "te32b", "swap", "unlisted")]
+    parts = [{"id": "photos", "models": ["krea"]},
+             {"id": "carousel", "models": ["h3img", "te32b"]},
+             {"id": "swap", "models": ["swap", "te32b"]}]
+    names = lambda chosen: [f.name for f in part_files(files, parts, chosen)]
+    assert names(["swap"]) == ["te32b", "swap", "unlisted"]
+    assert names(["photos", "carousel"]) == ["krea", "h3img", "te32b", "unlisted"]
+    assert names([]) == ["unlisted"]
+    assert names(["x"]) == ["unlisted"]
+    assert [f.name for f in part_files(files, [], [])] == [f.name for f in files]
+
+
+def test_loader_values_ignore_notes():
+    import json
+    from aio.catalogue import loader_values
+    doc = {"nodes": [{"type": "UNETLoader", "widgets_values": ["ref2va.safetensors"]},
+                     {"type": "MarkdownNote", "widgets_values": ["also try fl2va.safetensors"]}],
+           "definitions": {"subgraphs": [{"nodes": [{"type": "VAELoader", "widgets_values": ["vae.safetensors"]}]}]}}
+    got = loader_values(json.dumps(doc))
+    assert "ref2va" in got and "vae.safetensors" in got and "fl2va" not in got
+
+
+def test_renamed_tiles_merge_into_the_new_id():
+    data = L.empty()
+    data["tiles"] = {"t2v": {"files": ["/a", "/b"], "workflows": {"w1": "h1"}, "precision": {"q": "int8"}, "resolved_hash": "x"},
+                     "i2v": {"files": ["/b", "/c"], "workflows": {"w2": "h2"}, "resolved_hash": "y"},
+                     "keep": {"files": ["/k"], "resolved_hash": "z"}}
+    assert L.migrate_renamed(data, {"_note": "x", "t2v": "fl2va", "i2v": "fl2va", "absent": "other"})
+    assert sorted(data["tiles"]) == ["fl2va", "keep"]
+    new = data["tiles"]["fl2va"]
+    assert new["files"] == ["/a", "/b", "/c"] and new["workflows"] == {"w1": "h1", "w2": "h2"}
+    assert new["precision"] == {"q": "int8"} and new["resolved_hash"] == ""
+    assert not L.migrate_renamed(data, {"t2v": "fl2va"})   # second run: nothing left to move

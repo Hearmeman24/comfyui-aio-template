@@ -15,7 +15,7 @@
   --color-on-media: #FFFFFF;
   --color-destructive-hover: #FF6262;
   --color-scrim: #0B0C0Ecc; /* dialog backdrop */
-  --color-media-scrim: #0B0C0Ecc; /* chips over media */
+  --color-media-scrim: #000a; /* chips over media */
 
   --color-background: #0B0C0E;
   --color-foreground: #F1F1F3;
@@ -45,7 +45,7 @@
   --text-page-md--line-height: 1.1;
   --text-page-md--font-weight: 600;
   --text-page-md--letter-spacing: -0.04em;
-  --text-wordmark: 18px;
+  --text-wordmark: 17px;
   --text-wordmark--line-height: 20px;
   --text-wordmark--font-weight: 650;
   --text-wordmark--letter-spacing: -0.04em;
@@ -58,11 +58,11 @@
   --text-title-md--font-weight: 550;
   --text-title-sm: 15px; /* card titles */
   --text-title-sm--line-height: 1.45;
-  --text-title-sm--font-weight: 550;
+  --text-title-sm--font-weight: 500;
   --text-body-md: 14px;
   --text-body-md--line-height: 1.5;
   --text-body-sm: 13px;
-  --text-body-sm--line-height: 1.6;
+  --text-body-sm--line-height: 1.7;
   --text-label-lg: 14px; /* buttons, inputs, navigation */
   --text-label-lg--line-height: 20px;
   --text-label-lg--font-weight: 500;
@@ -82,6 +82,9 @@
   --spacing-control-sm: 36px;
   --spacing-hit: 28px; /* smallest hit area, above the 24px minimum */
   --spacing-thumb: 168px; /* LoRA preview image width */
+  --spacing-banner: 340px; /* kit banner height: her whole face, text centred on the left */
+  --spacing-panel: 360px; /* always-on system drawer on the right (desktop) */
+  --spacing-panel-tray: 380px; /* downloads tray offset: the drawer plus its gap */
 
   --container-shell: 1680px;
   --container-content: 1360px;
@@ -90,7 +93,7 @@
   --container-dialog: 720px;
   --container-tray: 380px;
 
-  --aspect-banner: 1280 / 549; /* kit banner image's natural ratio: never crop her face */
+  --aspect-banner: 31 / 10; /* kit banner crop: her full face, text centred on the dark left side */
   --aspect-portrait: 4 / 5;
   --grid-template-columns-fill-sm: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
   --grid-template-columns-fill-md: repeat(auto-fill, minmax(min(100%, 220px), 1fr));

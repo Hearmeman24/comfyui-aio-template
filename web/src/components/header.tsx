@@ -45,6 +45,7 @@ export function Header({ page, onPage }: { page: PageId; onPage: (p: PageId) => 
               aria-current={page === p.id ? "page" : undefined}
               onClick={() => onPage(p.id)}
               className={cn(
+                p.id === "settings" && "desktop:hidden",
                 "h-control-sm shrink-0 rounded-pill px-2 text-body-sm font-medium whitespace-nowrap tablet:px-4 tablet:text-label-lg",
                 page === p.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
@@ -56,7 +57,7 @@ export function Header({ page, onPage }: { page: PageId; onPage: (p: PageId) => 
       </nav>
       <div className="flex min-w-0 flex-1 items-center justify-end gap-2 tablet:basis-48">
         {comfy && (
-          <span role="status" className="inline-flex h-hit items-center gap-1.5 rounded-pill bg-surface px-2.5 text-label-md tablet:px-3 text-muted-foreground">
+          <span role="status" className="inline-flex desktop:hidden h-hit items-center gap-1.5 rounded-pill bg-surface px-2.5 text-label-md tablet:px-3 text-muted-foreground">
             <span aria-hidden className={cn("size-2 rounded-full", comfy.dot)} />
             <span className="hidden tablet:inline">ComfyUI {comfy.label}</span>
             <span className="sr-only tablet:hidden">ComfyUI {comfy.label}</span>

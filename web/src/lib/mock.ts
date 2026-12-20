@@ -43,12 +43,14 @@ const f = (name: string, gb: number, shared: string[] = [], gated = false, locat
   gated,
 });
 
-const MM_FILES = [
-  f("minimax_h3_ref2va_pruned_int8_convrot.safetensors", 22.1),
-  f("qwen3vl_32b_minimax_h3_int8_convrot.safetensors", 33.4, ["minimax-i2v", "minimax-r2v"]),
-  f("minimax_h3_video_vae_fp16.safetensors", 1.2, ["minimax-i2v", "minimax-r2v"]),
-  f("minimax_h3_audio_vae_fp32.safetensors", 0.4, ["minimax-i2v", "minimax-r2v"]),
+const MM_SHARED = (other: string) => [
+  f("qwen3vl_32b_minimax_h3_int8_convrot.safetensors", 33.4, [other]),
+  f("minimax_h3_video_vae_fp16.safetensors", 1.2, [other]),
+  f("minimax_h3_audio_vae_fp32.safetensors", 0.4, [other]),
 ];
+const FL2VA_FILES = [f("minimax_h3_fl2va_pruned_int8_convrot.safetensors", 22.1), ...MM_SHARED("minimax-ref2va")];
+const REF2VA_FILES = [f("minimax_h3_ref2va_pruned_int8_convrot.safetensors", 22.1), f("taeh3.safetensors", 0.2), ...MM_SHARED("minimax-fl2va")];
+const MM_IMAGE_FILES = [f("minimax_h3_image_int8_convrot.safetensors", 18.2), ...MM_SHARED("minimax-fl2va").slice(0, 1)];
 const QWEN_FILES = [
   f("qwen_image_2512_bf16.safetensors", 20.4),
   f("qwen_2.5_vl_7b_fp8_scaled.safetensors", 9.4, ["qwen-image-edit", "qwen-image-2-1"]),
@@ -64,7 +66,22 @@ const LTX_FILES = [
   f("gemma_3_12B_it_fp8_scaled.safetensors", 13.2),
   f("ltx-2.5-video-vae.safetensors", 1.9),
 ];
-const KIT_FILES = [f("krea2_bf16.safetensors", 18.5), f("minimax_h3_i2va_int8_convrot.safetensors", 22.1, ["minimax-i2v"]), f("hm_kit_detailer.safetensors", 0.6)];
+const KIT_FILES = [
+  f("krea2_turbo_bf16.safetensors", 18.5),
+  f("qwen3vl_4b_bf16.safetensors", 8.9),
+  f("seedvr2_ema_7b_fp16.safetensors", 16.6),
+  f("minimax_h3_image_pruned_int8_convrot.safetensors", 14.2),
+  f("qwen3vl_32b_minimax_h3_int8_convrot.safetensors", 33.4, ["minimax-fl2va"]),
+  f("minimax_h3_ref2va_int8_convrot.safetensors", 22.1),
+  f("h3_character_swap_v1.5.safetensors", 1.1),
+  f("sam3.1_multiplex_fp16.safetensors", 1.7),
+];
+// The kit's parts; a file two parts share (the H3 text encoder) is counted once.
+const KIT_GROUPS = [
+  { id: "photos", label: "Text and image to image", files: ["krea2_turbo_bf16.safetensors", "qwen3vl_4b_bf16.safetensors", "seedvr2_ema_7b_fp16.safetensors"] },
+  { id: "carousel", label: "Carousel generator", files: ["minimax_h3_image_pruned_int8_convrot.safetensors", "qwen3vl_32b_minimax_h3_int8_convrot.safetensors"] },
+  { id: "swap", label: "Character swapper", files: ["minimax_h3_ref2va_int8_convrot.safetensors", "qwen3vl_32b_minimax_h3_int8_convrot.safetensors", "h3_character_swap_v1.5.safetensors", "sam3.1_multiplex_fp16.safetensors"] },
+];
 
 
 interface TileSeed {
@@ -81,11 +98,10 @@ interface TileSeed {
 }
 
 const SEEDS: TileSeed[] = [
-  { id: "minimax-t2v", section: "minimax", title: "Text to video", logo: "minimax", readiness: "ready", files: MM_FILES, workflows: ["MiniMax - T2V - Auto Prompt", "MiniMax - T2V - Custom Prompt", "MiniMax - T2V - Auto Prompt - Upscaling", "MiniMax - T2V - Custom Prompt - Upscaling"] },
-  { id: "minimax-i2v", section: "minimax", title: "Image to video", logo: "minimax", readiness: "downloading", files: MM_FILES, workflows: ["MiniMax - I2V - Auto Prompt", "MiniMax - I2V - Custom Prompt", "MiniMax - I2V - Auto Prompt - Upscaling"] },
-  { id: "minimax-r2v", section: "minimax", title: "Reference to video", logo: "minimax", readiness: "not_installed", files: MM_FILES, workflows: ["MiniMax - R2V - Auto Prompt", "MiniMax - R2V - Auto Prompt - Upscaling"] },
-  { id: "minimax-refmods", section: "minimax", title: "RefMods", logo: "minimax", readiness: "queued", files: MM_FILES, workflows: ["MiniMax - RefMod", "RefMod - Audio", "RefMod - Images", "RefMod - Video"] },
-  { id: "minimax-image", section: "minimax", title: "H3 Image", logo: "minimax", readiness: "update_available", files: MM_FILES, workflows: ["H3 Image · Text to image", "H3 Image · Edit"], update: true },
+  { id: "minimax-fl2va", section: "minimax", title: "Text and image to video", logo: "minimax", readiness: "downloading", files: FL2VA_FILES, workflows: ["MiniMax - T2V - Auto Prompt", "MiniMax - T2V - Custom Prompt", "MiniMax - I2V - Auto Prompt", "MiniMax - I2V - Custom Prompt"] },
+  { id: "minimax-ref2va", section: "minimax", title: "Reference to video and RefMods", logo: "minimax", readiness: "ready", files: REF2VA_FILES, workflows: ["MiniMax - R2V - Auto Prompt", "MiniMax - RefMod", "RefMod - Audio", "RefMod - Images", "RefMod - Video"] },
+  { id: "minimax-upscaling", section: "minimax", title: "Upscaling", logo: "minimax", readiness: "not_installed", files: [...FL2VA_FILES, REF2VA_FILES[0]], workflows: ["MiniMax - T2V - Auto Prompt - Upscaling", "MiniMax - I2V - Auto Prompt - Upscaling", "MiniMax - R2V - Auto Prompt - Upscaling"] },
+  { id: "minimax-image", section: "minimax", title: "H3 Image", logo: "minimax", readiness: "update_available", files: MM_IMAGE_FILES, workflows: ["H3 Image · Text to image", "H3 Image · Edit"], update: true },
   { id: "p-h3-image", section: "minimax", title: "P-H3 Image", logo: "minimax", readiness: "needs_token", files: [f("p_h3_image_bf16.safetensors", 41, [], true)], workflows: ["P-H3 · Text to image", "P-H3 · Edit"], detail: "This model is gated on Hugging Face. Add your Hugging Face token in Settings, then install." },
   { id: "im101", section: "kit", title: "InfluencerMaxxing 101", logo: "im101", readiness: "not_installed", files: KIT_FILES, workflows: ["Kit - Photos", "Kit - Carousel", "Kit - Video"] },
   { id: "qwen-image-2512", section: "image", title: "Qwen Image 2512", logo: "qwen", readiness: "saving_to_volume", files: QWEN_FILES, workflows: ["Qwen Image 2512", "Qwen Image 2512 · PiD 4K"] },
@@ -137,6 +153,7 @@ function makeTile(s: TileSeed): Tile {
     packs: s.packs ?? [],
     update_available: s.update ?? false,
     gpu_fit: gpuFit(s),
+    groups: s.id === "im101" ? KIT_GROUPS.map((g) => ({ ...g, installed: false })) : null,
   };
 }
 
@@ -224,7 +241,7 @@ interface JobRuntime {
 }
 
 const FAMILIES: (Omit<FamilySetting, "cleanup"> & { section: string })[] = [
-  { section: "minimax", kind: "precision", env: "MINIMAX_QUANT", label: "MiniMax H3 video and H3 Image", options: ["int8", "fp8", "bf16"], selected: "int8", default: "int8", tiles: ["minimax-t2v", "minimax-i2v", "minimax-r2v", "minimax-refmods", "minimax-image"] },
+  { section: "minimax", kind: "precision", env: "MINIMAX_QUANT", label: "MiniMax H3 video and H3 Image", options: ["int8", "fp8", "bf16"], selected: "int8", default: "int8", tiles: ["minimax-fl2va", "minimax-ref2va", "minimax-upscaling", "minimax-image"] },
   { section: "image", kind: "precision", env: "QWEN_2512_PRECISION", label: "Qwen Image 2512", options: ["bf16", "fp8"], selected: "fp8", default: "fp8", tiles: ["qwen-image-2512"] },
   { section: "image", kind: "precision", env: "BOOGU_PRECISION", label: "Boogu", options: ["bf16", "fp8"], selected: "fp8", default: "fp8", tiles: ["boogu"] },
 ];
@@ -253,12 +270,12 @@ class MockServer {
     if (this.flags.includes("starting")) this.restartAt = Date.now() + 15_000;
     const job = (id: string, kind: Job["kind"], name: string, state: DownloadJobState, done: number, total: number | null, speed: number, tiles: string[], error: string | null = null) =>
       this.jobs.push({ speed, job: { id, kind, name, state, done_bytes: done, total, error, tiles } });
-    job("j1", "model", "minimax_h3_fl2va_pruned_int8_convrot.safetensors", "running", 9.3 * GB, 22.1 * GB, 412 * MB, ["minimax-i2v"]);
-    job("j2", "model", "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors", "running", 0.9 * GB, 1.3 * GB, 60 * MB, ["minimax-i2v"]);
-    job("j3", "model", "taeh3.safetensors", "queued", 0, 0.2 * GB, 40 * MB, ["minimax-refmods"]);
+    job("j1", "model", "minimax_h3_fl2va_pruned_int8_convrot.safetensors", "running", 9.3 * GB, 22.1 * GB, 412 * MB, ["minimax-fl2va"]);
+    job("j2", "model", "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors", "running", 0.9 * GB, 1.3 * GB, 60 * MB, ["minimax-fl2va"]);
+    job("j3", "model", "taeh3.safetensors", "queued", 0, 0.2 * GB, 40 * MB, ["minimax-ref2va"]);
     job("j-lora", "lora", "mila_v3_krea2.safetensors", "running", 172 * MB, 296 * MB, 18 * MB, []);
     job("j5", "model", "boogu_base_bf16.safetensors", "failed", 4.2 * GB, 30 * GB, 0, ["boogu"], "Hugging Face says 403: accept the license on huggingface.co, then retry.");
-    job("j6", "model", "minimax_h3_video_vae_fp16.safetensors", "done", 1.2 * GB, 1.2 * GB, 0, ["minimax-t2v"]);
+    job("j6", "model", "minimax_h3_video_vae_fp16.safetensors", "done", 1.2 * GB, 1.2 * GB, 0, ["minimax-ref2va"]);
   }
 
   /** Move running jobs along by the time since the last call. */
@@ -453,6 +470,7 @@ class MockServer {
         const pending = t.files.filter((x) => x.location !== "on_volume");
         const ids = pending.map((x) => this.newJob(x.name, "model", x.size ?? 1 * GB, [t.id]));
         void ids;
+        if (t.groups && Array.isArray(body?.groups)) t.groups.forEach((g) => (g.installed ||= (body.groups as string[]).includes(g.id)));
         t.readiness = "queued";
         return { ok: true };
       }

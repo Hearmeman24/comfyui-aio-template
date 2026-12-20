@@ -7,29 +7,27 @@ import pytest
 
 from aio.catalogue import Catalogue, assign_workflows
 
-# The explicit per-tile lists gut.json carried before folder+match (2026-12-19).
+# The per-tile lists folder+match must produce (MiniMax split by model 2026-12-20).
 OLD_LISTS = {
-    "minimax-t2v": [
-        "MiniMax H3/MiniMax - T2V - Auto Prompt.json",
-        "MiniMax H3/MiniMax - T2V - Custom Prompt.json",
-        "MiniMax H3/Upscaling/MiniMax - T2V - Auto Prompt - Upscaling.json",
-        "MiniMax H3/Upscaling/MiniMax - T2V - Custom Prompt - Upscaling.json"
-    ],
-    "minimax-i2v": [
+    "minimax-fl2va": [
         "MiniMax H3/MiniMax - I2V - Auto Prompt.json",
         "MiniMax H3/MiniMax - I2V - Custom Prompt.json",
-        "MiniMax H3/Upscaling/MiniMax - I2V - Auto Prompt - Upscaling.json",
-        "MiniMax H3/Upscaling/MiniMax - I2V - Custom Prompt - Upscaling.json"
+        "MiniMax H3/MiniMax - T2V - Auto Prompt.json",
+        "MiniMax H3/MiniMax - T2V - Custom Prompt.json"
     ],
-    "minimax-r2v": [
+    "minimax-ref2va": [
         "MiniMax H3/MiniMax - R2V - Auto Prompt.json",
-        "MiniMax H3/Upscaling/MiniMax - R2V - Auto Prompt - Upscaling.json"
-    ],
-    "minimax-refmods": [
         "MiniMax H3/MiniMax - RefMod.json",
         "MiniMax H3/RefMod Studio/RefMod - Audio.json",
         "MiniMax H3/RefMod Studio/RefMod - Images.json",
         "MiniMax H3/RefMod Studio/RefMod - Video.json"
+    ],
+    "minimax-upscaling": [
+        "MiniMax H3/Upscaling/MiniMax - I2V - Auto Prompt - Upscaling.json",
+        "MiniMax H3/Upscaling/MiniMax - I2V - Custom Prompt - Upscaling.json",
+        "MiniMax H3/Upscaling/MiniMax - R2V - Auto Prompt - Upscaling.json",
+        "MiniMax H3/Upscaling/MiniMax - T2V - Auto Prompt - Upscaling.json",
+        "MiniMax H3/Upscaling/MiniMax - T2V - Custom Prompt - Upscaling.json"
     ],
     "wan22-t2v": [
         "Wan 2.2/Video Generation/Wan2.2_T2V.json"
@@ -75,9 +73,9 @@ def test_refresh_picks_up_new_workflows_and_flags_updates(copied):
     async def go():
         app = App(cfg, refresh_sources=False)
         app.catalogue = Catalogue(cfg)
-        t2v = app.catalogue.resolve("minimax-t2v", app._precision(app.catalogue.by_id["minimax-t2v"]))
-        app.ledger.tiles["minimax-t2v"] = {"files": [], "workflows": {}, "resolved_hash": t2v.hash}
-        before = app.tile_view(app.catalogue.by_id["minimax-t2v"], {}, {})
+        t2v = app.catalogue.resolve("minimax-fl2va", app._precision(app.catalogue.by_id["minimax-fl2va"]))
+        app.ledger.tiles["minimax-fl2va"] = {"files": [], "workflows": {}, "resolved_hash": t2v.hash}
+        before = app.tile_view(app.catalogue.by_id["minimax-fl2va"], {}, {})
         assert before["update_available"] is False
 
         mm = dirs["minimax"] / "workflows/MiniMax H3"
@@ -90,13 +88,13 @@ def test_refresh_picks_up_new_workflows_and_flags_updates(copied):
         assert a == b and a["ok"] and a["changed"] and a["source_errors"] == []
         assert not app.refreshing
         cat = app.catalogue
-        assert "MiniMax H3/MiniMax - T2V - Foo.json" in cat.by_id["minimax-t2v"].workflows
+        assert "MiniMax H3/MiniMax - T2V - Foo.json" in cat.by_id["minimax-fl2va"].workflows
         assert cat.by_id["minimax-more"].workflows == ["MiniMax H3/MiniMax - Bar.json"]
         assert "MiniMax H3 Image/MiniMax H3 Image - New.json" in cat.resolve("minimax-image").workflows
-        view = app.tile_view(cat.by_id["minimax-t2v"], {}, {})
+        view = app.tile_view(cat.by_id["minimax-fl2va"], {}, {})
         assert view["update_available"] is True
         assert "MiniMax H3/MiniMax - T2V - Foo.json" in [w["path"] for w in view["workflows"]]
-        assert app.ledger.tiles["minimax-t2v"]["resolved_hash"] == t2v.hash   # nothing installed changed
+        assert app.ledger.tiles["minimax-fl2va"]["resolved_hash"] == t2v.hash   # nothing installed changed
         state = await app.state()
         assert state["catalogue"]["refreshing"] is False
         assert "minimax-more" in [t["id"] for t in state["tiles"]]
