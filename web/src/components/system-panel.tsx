@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Activity, Box, CircleCheck, CircleDashed, Gpu, HardDrive, KeyRound, MemoryStick, RefreshCw, RotateCw, ScrollText, SquareTerminal, Zap } from "lucide-react";
+import { Activity, Box, CircleCheck, CircleDashed, Gpu, HardDrive, KeyRound, MemoryStick, RefreshCw, RotateCw, ScrollText, SquareArrowOutUpRight, SquareTerminal, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -104,6 +104,7 @@ function TokenRow({ kind, label, hint }: { kind: TokenKind; label: string; hint:
 export function SystemPanel({ onStatus }: { onStatus: () => void }) {
   const { state, act, notify } = useApp();
   const jupyter = useServiceUrl(8888);
+  const comfyUrl = useServiceUrl(8188);
   if (!state) return <div className="h-96 rounded-2xl bg-surface" aria-busy="true" aria-label="Loading system" />;
   const { pod, comfy, catalogue } = state;
   const vol = pod.volume;
@@ -117,10 +118,25 @@ export function SystemPanel({ onStatus }: { onStatus: () => void }) {
       <section className="flex flex-col gap-1">
         <Heading
           action={
-            <Button size="xs" variant={comfy.restart_needed ? "default" : "quiet"} disabled={busy || !!blocked} title={blocked ?? undefined} className={cn(comfy.restart_needed && "ring-2 ring-brand ring-offset-2 ring-offset-surface disabled:opacity-80")} onClick={() => void act(() => api.restartComfy())}>
+            <div className="flex items-center gap-2">
+              {comfy.state === "running" && comfyUrl ? (
+                <Button asChild size="xs" variant={comfy.restart_needed ? "quiet" : "default"}>
+                  <a href={comfyUrl} target="_blank" rel="noreferrer">
+                    <SquareArrowOutUpRight className="size-3.5" />
+                    Open ComfyUI
+                  </a>
+                </Button>
+              ) : (
+                <Button size="xs" disabled>
+                  <SquareArrowOutUpRight className="size-3.5" />
+                  Open ComfyUI
+                </Button>
+              )}
+              <Button size="xs" variant={comfy.restart_needed ? "default" : "quiet"} disabled={busy || !!blocked} title={blocked ?? undefined} className={cn(comfy.restart_needed && "ring-2 ring-brand ring-offset-2 ring-offset-surface disabled:opacity-80")} onClick={() => void act(() => api.restartComfy())}>
               <RotateCw className={cn("size-3.5", busy && "animate-spin")} />
-              Restart
-            </Button>
+                Restart
+              </Button>
+            </div>
           }
         >
           System
@@ -145,7 +161,7 @@ export function SystemPanel({ onStatus }: { onStatus: () => void }) {
             icon={HardDrive}
             label="Network volume"
             tone={vol.present ? undefined : "text-warning"}
-            value={!vol.present ? "No network volume" : vol.free === null || vol.total === null ? "Volume attached" : `${formatBytes(vol.free)} free of ${formatBytes(vol.total)}`}
+            value={!vol.present ? "No network volume" : vol.free === null || vol.total === null ? (vol.used != null ? `${formatBytes(vol.used)} used` : "Volume attached") : `${formatBytes(vol.free)} free of ${formatBytes(vol.total)}`}
           />
           {vol.total !== null && used !== null && <Progress value={Math.round((used / vol.total) * 100)} aria-label="Volume used" className="ml-10 h-1.5 w-auto bg-surface-raised" />}
         </div>

@@ -64,13 +64,13 @@ export function Header({ page, onPage }: { page: PageId; onPage: (p: PageId) => 
           </span>
         )}
         {running && comfyUrl ? (
-          <Button asChild size="sm">
+          <Button asChild size="sm" className="desktop:hidden">
             <a href={comfyUrl} target="_blank" rel="noreferrer">
               Open ComfyUI
             </a>
           </Button>
         ) : (
-          <Button size="sm" disabled>
+          <Button size="sm" disabled className="desktop:hidden">
             Open ComfyUI
           </Button>
         )}

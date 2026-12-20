@@ -18,6 +18,8 @@ export interface Volume {
   present: boolean;
   free: Bytes;
   total: Bytes;
+  /** Space used on a network volume whose size df cannot show. */
+  used?: Bytes;
 }
 
 export interface TileFile {

@@ -151,3 +151,20 @@ def test_renamed_tiles_merge_into_the_new_id():
     assert new["files"] == ["/a", "/b", "/c"] and new["workflows"] == {"w1": "h1", "w2": "h2"}
     assert new["precision"] == {"q": "int8"} and new["resolved_hash"] == ""
     assert not L.migrate_renamed(data, {"t2v": "fl2va"})   # second run: nothing left to move
+
+
+def test_tree_size_skips_symlinks(tmp_path):
+    from aio.server import tree_size
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "m.bin").write_bytes(b"x" * 100)
+    outside = tmp_path.parent / f"{tmp_path.name}-stage.bin"
+    outside.write_bytes(b"y" * 1000)
+    (tmp_path / "a" / "staged.bin").symlink_to(outside)
+    assert tree_size(tmp_path) == 100
+
+
+def test_volume_quota_without_a_key_is_unknown():
+    import asyncio
+    from aio.server import volume_quota
+    assert asyncio.run(volume_quota(None, "abc")) is None
+    assert asyncio.run(volume_quota("k", 'x"; drop')) is None
