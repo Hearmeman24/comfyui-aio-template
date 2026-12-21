@@ -60,6 +60,18 @@ export const canInstall = (r: Readiness) => r === "not_installed" || r === "fail
 
 export const isBusy = (r: Readiness) => r === "queued" || r === "downloading";
 
+/** Which of the tile's models stay after an uninstall, and why. Empty when they all go. */
+export function keptNote(tile: Tile, tiles: Tile[]): string {
+  const shared = tile.files.filter((f) => f.shared_with.length > 0);
+  const nothingFreed = tile.free_on_uninstall === 0;
+  if (!shared.length) return nothingFreed ? "Its models stay: they were here before you installed this." : "";
+  if (nothingFreed && shared.length < tile.files.length) return "Its models stay: other tiles use them, or they were here before.";
+  const users = [...new Set(shared.flatMap((f) => f.shared_with))].map((id) => tiles.find((t) => t.id === id)?.title ?? id);
+  const names = users.length > 3 ? [...users.slice(0, 2), `${users.length - 2} more`] : users;
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `${nothingFreed ? "Its" : "Shared"} models stay: ${list} ${users.length === 1 ? "uses" : "use"} them.`;
+}
+
 /** What a tile card shows: what Install would download before it is installed, else its full size. */
 export function shownSize(tile: Tile): Bytes {
   return tile.readiness === "not_installed" && tile.download_size !== undefined ? tile.download_size : tile.size;

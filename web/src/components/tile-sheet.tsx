@@ -7,7 +7,7 @@ import { GpuFit } from "@/components/gpu-fit";
 import { Chip } from "@/components/chip";
 import { api } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
-import { chip, canInstall, isBusy, isInstalled, shownSize } from "@/lib/readiness";
+import { chip, canInstall, isBusy, isInstalled, keptNote, shownSize } from "@/lib/readiness";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Tile } from "@/lib/types";
@@ -33,6 +33,7 @@ function SheetBody({ tile, family, onClose, onChangeSettings }: { tile: Tile; fa
   const c = chip(tile, state.jobs);
   const otherPods = state.lock.other_pods.length > 0;
   const free = state.pod.volume.free;
+  const kept = keptNote(tile, state.tiles);
 
   const install = async () => {
     setWorking(true);
@@ -50,7 +51,7 @@ function SheetBody({ tile, family, onClose, onChangeSettings }: { tile: Tile; fa
   let footnote: string;
   if (tile.detail) footnote = tile.detail;
   else if (tile.readiness === "saving_to_volume") footnote = "Ready to use. Copying to your volume: keep the pod running a few minutes.";
-  else if (installed) footnote = "Shared files stay: other installed tiles use them.";
+  else if (installed) footnote = confirming ? "" : kept;
   else footnote = free === null ? "" : `${formatBytes(free)} free on the volume.`;
 
   return (
@@ -117,7 +118,7 @@ function SheetBody({ tile, family, onClose, onChangeSettings }: { tile: Tile; fa
         {confirming ? (
           <div className="flex flex-col gap-2.5 rounded-xl bg-background p-3.5">
             <span className="text-body-sm">
-              {otherPods ? "Another pod is using this volume. " : ""}Uninstall {tile.title}? This frees {formatBytes(tile.free_on_uninstall)}.
+              {otherPods ? "Another pod is using this volume. " : ""}Uninstall {tile.title}? This frees {tile.free_on_uninstall === 0 ? "no space" : formatBytes(tile.free_on_uninstall)}. {kept}
             </span>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>
@@ -137,7 +138,7 @@ function SheetBody({ tile, family, onClose, onChangeSettings }: { tile: Tile; fa
             )}
             {installed ? (
               <Button size="default" className="h-12 text-body-md" onClick={() => setConfirming(true)}>
-                Uninstall · frees {formatBytes(tile.free_on_uninstall)}
+                {tile.free_on_uninstall === 0 ? "Uninstall" : `Uninstall · frees ${formatBytes(tile.free_on_uninstall)}`}
               </Button>
             ) : (
               <Button

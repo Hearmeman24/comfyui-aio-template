@@ -228,6 +228,34 @@ def test_family_cleanup_matches_what_it_deletes(cfg_factory, source_dirs, tmp_pa
     asyncio.run(go())
 
 
+def test_free_on_uninstall_is_what_uninstall_frees(cfg_factory, source_dirs):
+    """Old-precision files count, files other tiles use don't."""
+    import json as _json
+    from aio.catalogue import Catalogue
+    from aio.server import App
+
+    async def go():
+        cfg = cfg_factory(AIO_SOURCE_DIRS=_json.dumps({k: str(v) for k, v in source_dirs.items()}))
+        app = App(cfg, refresh_sources=False)
+        app.catalogue = Catalogue(cfg)
+        mine, old, shared = (cfg.models / f"vae/{n}.safetensors" for n in ("mine", "old", "shared"))
+        for p, n in ((mine, 10), (old, 7), (shared, 100)):
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"x" * n)
+            app.ledger.files[str(p)] = {"url": "", "source": L.OWNED}
+        app.ledger.tiles["qwen-image-2512"] = {"files": [str(mine), str(shared)], "old_files": [str(old)],
+                                               "workflows": {}}
+        app.ledger.tiles["qwen-image-edit"] = {"files": [str(shared)], "workflows": {}}
+
+        def shown(tid):
+            return app.tile_view(app.catalogue.by_id[tid], L.file_tiles(app.ledger.tiles), {})["free_on_uninstall"]
+        assert shown("qwen-image-edit") == 0
+        assert shown("qwen-image-2512") == 17
+        assert await app.uninstall("qwen-image-2512") == 17
+        assert shown("qwen-image-edit") == 100
+    asyncio.run(go())
+
+
 def test_progress_never_goes_backwards(tmp_path):
     """The finished file leaves the stage dir before the job ends; progress must hold."""
     jobs = Jobs(manager_py=Path("x"), work_dir=tmp_path, local_stage=tmp_path / "s", stage_local=False,

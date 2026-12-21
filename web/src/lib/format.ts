@@ -6,6 +6,7 @@ const MB = 1e6;
 /** "22.1 GB", "412 MB". null means the size is unknown. */
 export function formatBytes(n: Bytes, unknown = "size unknown"): string {
   if (n === null) return unknown;
+  if (n <= 0) return "0 GB";
   if (n >= 1e12) return `${trim(n / 1e12)} TB`;
   if (n >= 10 * GB) return `${Math.round(n / GB)} GB`;
   if (n >= GB) return `${trim(n / GB)} GB`;

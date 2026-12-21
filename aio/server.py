@@ -469,6 +469,11 @@ class App:
                                      total=self.size_of(f.url))
         await self.jobs.pump()
 
+    def uninstall_files(self, tile_id: str) -> list[str]:
+        """Exactly what uninstall deletes: the tile's owned files, including an
+        earlier precision's, that no other installed tile lists."""
+        return list(dict.fromkeys(L.uninstall_plan(self.ledger.data, tile_id) + self.stale_files(tile_id)))
+
     async def uninstall(self, tile_id: str, confirm_other_pods: bool = False) -> int:
         if tile_id not in self.ledger.tiles:
             raise UserError("This tile is not installed.", 404)
@@ -477,11 +482,7 @@ class App:
             raise UserError("Another pod is using this network volume and may need these files. "
                             "Confirm to delete them anyway.", 409)
         data = self.ledger.data
-        plan = L.uninstall_plan(data, tile_id)
-        extra = [d for d in data["tiles"][tile_id].get("old_files", [])
-                 if data["files"].get(d, {}).get("source") == L.OWNED
-                 and d not in L.file_tiles({k: v for k, v in data["tiles"].items() if k != tile_id})]
-        doomed = list(dict.fromkeys(plan + extra))
+        doomed = self.uninstall_files(tile_id)
         self.jobs.forget_tile(tile_id)
         for d in doomed:
             job = self.jobs.for_dest(d)
@@ -536,7 +537,7 @@ class App:
         free = None
         if installed:
             free = 0
-            for d in L.uninstall_plan(self.ledger.data, tile.id):
+            for d in self.uninstall_files(tile.id):
                 try:
                     free += Path(d).stat().st_size
                 except OSError:
