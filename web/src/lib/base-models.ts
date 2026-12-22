@@ -1,5 +1,5 @@
 /** Base models a LoRA can target, for links that don't say (Hugging Face, direct). */
-export const BASE_MODELS = ["Krea 2", "MOSS Image", "Qwen Image", "Z-Image", "Wan 2.2", "LTX 2.5", "MiniMax H3", "Flux Klein", "Ideogram", "Boogu", "Other"];
+export const BASE_MODELS = ["Krea 2", "MOSS Image", "Qwen Image", "Z-Image", "Wan 2.2", "LTX 2.5", "MiniMax H3", "Flux Klein", "Ideogram", "Ming Image", "Boogu", "Other"];
 
 const LOGOS: [RegExp, string][] = [
   [/minimax|h3/i, "minimax"],
@@ -9,6 +9,7 @@ const LOGOS: [RegExp, string][] = [
   [/boogu/i, "boogu"],
   [/moss/i, "moss"],
   [/ideogram/i, "ideogram"],
+  [/ming[- ]?image/i, "ming"],
   [/flux/i, "flux"],
   [/wan/i, "wan"],
   [/ltx/i, "ltx"],

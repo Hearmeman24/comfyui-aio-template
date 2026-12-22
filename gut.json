@@ -219,6 +219,14 @@
       "flag": "download_ideogram46"
     },
     {
+      "id": "ming-image",
+      "section": "image",
+      "title": "Ming Image 0.2",
+      "logo": "ming",
+      "source": "qwen",
+      "flag": "DOWNLOAD_MING"
+    },
+    {
       "id": "flux-klein-3",
       "section": "image",
       "title": "Flux Klein 3",

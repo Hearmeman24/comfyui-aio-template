@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>One ComfyUI deployment. All models.</b><br>
-  MiniMax H3, Wan 2.2, LTX 2.5, Qwen Image, Krea 2, Z-Image, MOSS, Ideogram and Flux Klein on one Runpod pod.<br>
+  MiniMax H3, Wan 2.2, LTX 2.5, Qwen Image, Krea 2, Z-Image, MOSS, Ideogram, Ming Image and Flux Klein on one Runpod pod.<br>
   Pick models in a web app and they download with their workflows. No terminal, no environment variables.
 </p>
 
@@ -55,7 +55,7 @@ Each card in the app installs one model set with its workflows. Install, remove 
 | Family | What you get |
 | --- | --- |
 | **MiniMax H3** | Text and image to video, reference to video with RefMods, H3 Image, P-H3 Image, plus upscaling versions of the video workflows |
-| **Image models** | Qwen Image 2512, Qwen Image Edit, Qwen Image 2.1, Z-Image Turbo, Krea 2, Boogu, MOSS Image, Ideogram 4.6, Flux Klein 3 |
+| **Image models** | Qwen Image 2512, Qwen Image Edit, Qwen Image 2.1, Z-Image Turbo, Krea 2, Boogu, MOSS Image, Ideogram 4.6, Ming Image 0.2, Flux Klein 3 |
 | **Wan 2.2** | Text to video, image to video, text to image, SCAIL-2 motion transfer |
 | **LTX 2.5** | Text and image to video |
 | **InfluencerMaxxing 101** | The models and node packs the [InfluencerMaxxing 101 kit](https://hearmemanai.com/influencer-maxxing/?utm_source=github&utm_medium=aio-readme&utm_campaign=im101)'s workflows need. Kit owners load their workflows straight into the pod |
