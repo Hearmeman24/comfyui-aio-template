@@ -41,7 +41,7 @@ FROM ${BASE_IMAGE}
 #   RES4LYF            ClownsharKSampler_Beta (qwen 2512, wan t2i)
 #   MiniMaxRefPack     MiniMaxH3ReferencePack, MiniMaxH3ImageReferencePack (R2V, H3 Image)
 #   MiniMaxH3Mod       MiniMaxH3RefMod* (RefMods)
-#   QwenImageRefPack   QwenImageReferencePack (Qwen Image 2.1, Ideogram 4.6)
+#   QwenImageRefPack   QwenImageReferencePack (Qwen Image 2.1, Ideogram 4.6, Ming Image), MatchReferenceShapes (Ming Image)
 #   Comfyroll          CR Image Grid Panel, CR Prompt List (Qwen Image Edit)
 #   JPS-Nodes          Text Prompt (JPS) (Qwen Image 2512, Z-Image)
 #   ComfyLiterals      Float (Qwen Image 2512, Z-Image)
