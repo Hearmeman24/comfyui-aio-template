@@ -79,6 +79,7 @@ class PackEvent(StrEnum):
     DEPS_INSTALLED = "deps_installed"
     FAIL = "fail"
     RETRY = "retry"
+    UPDATE = "update"          # a newer version of an unpinned pack
 
 
 class ComfyEvent(StrEnum):
@@ -109,6 +110,7 @@ PACK_TABLE: dict = {
     (P.INSTALLING_DEPS, PE.DEPS_INSTALLED): P.INSTALLED,
     (P.INSTALLING_DEPS, PE.FAIL): P.FAILED,
     (P.FAILED, PE.RETRY): P.QUEUED,
+    (P.INSTALLED, PE.UPDATE): P.QUEUED,
 }
 
 C, CE = ComfyProcessState, ComfyEvent

@@ -89,6 +89,7 @@ class Packs:
         self.wheels = wheels
         self.markers = markers   # container disk: deps installed in THIS container
         self.installs: dict[str, Install] = {}
+        self.newer: set[str] = set()   # unpinned packs with a newer version on GitHub
         self._lock = asyncio.Lock()
 
     def marker(self, name: str) -> Path:
@@ -112,7 +113,25 @@ class Packs:
             inst = self.installs[spec.dir] = Install(spec)
         elif inst.state is PackInstallState.FAILED:
             self._move(inst, PackEvent.RETRY)
+        elif inst.state is PackInstallState.INSTALLED and spec.dir in self.newer:
+            self._move(inst, PackEvent.UPDATE)
         return inst
+
+    async def check(self, specs: list[PackSpec]) -> None:
+        """Note which unpinned packs on the volume are behind GitHub. When GitHub
+        does not answer, what was known before stands."""
+        for spec in specs:
+            dest = self.volume_dir / spec.dir
+            if spec.sha or not (dest / ".git").exists():
+                continue
+            have = await _output(GIT + ["-C", str(dest), "rev-parse", "HEAD"], 30)
+            newest = await _output(GIT + ["ls-remote", spec.repo, "HEAD"], 30)
+            if not have or not newest:
+                continue
+            if newest.split()[0] == have.strip():
+                self.newer.discard(spec.dir)
+            else:
+                self.newer.add(spec.dir)
 
     async def run(self, inst: Install) -> bool:
         async with self._lock:
@@ -131,6 +150,14 @@ class Packs:
                     self._move(inst, PackEvent.FAIL)
                     inst.error = f"{inst.spec.dir} could not be downloaded from GitHub. Retry later."
                     return False
+            elif inst.spec.dir in self.newer:
+                if not await self._pull(dest):
+                    self._move(inst, PackEvent.FAIL)
+                    inst.error = f"{inst.spec.dir} could not be updated from GitHub. Retry later."
+                    return False
+                # The new version may need other packages: not present until they are in.
+                self.marker(inst.spec.dir).unlink(missing_ok=True)
+                self.newer.discard(inst.spec.dir)
             self._move(inst, PackEvent.CLONED)
             if not await self._deps(dest):
                 self._move(inst, PackEvent.FAIL)
@@ -141,6 +168,12 @@ class Packs:
             self._move(inst, PackEvent.DEPS_INSTALLED)
             inst.finished_at = time.time()
             return True
+
+    async def _pull(self, dest: Path) -> bool:
+        for cmd in (["fetch", "-q", "--depth=1", "origin", "HEAD"], ["reset", "-q", "--hard", "FETCH_HEAD"]):
+            if await _run(GIT + ["-C", str(dest)] + cmd, 600) != 0:
+                return False
+        return True
 
     async def _clone(self, spec: PackSpec, dest: Path) -> bool:
         tmp = dest.with_name(f".{dest.name}.cloning")
@@ -203,6 +236,22 @@ def keep_constraint() -> str:
         except metadata.PackageNotFoundError:
             continue
     return "\n".join(lines) + "\n"
+
+
+# A network volume can belong to another user id; git refuses such a folder otherwise.
+GIT = ["git", "-c", "safe.directory=*"]
+
+
+async def _output(cmd: list[str], timeout: float) -> str | None:
+    """What cmd prints, or None when it fails or takes too long."""
+    proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE,
+                                                stderr=asyncio.subprocess.DEVNULL)
+    try:
+        out, _ = await asyncio.wait_for(proc.communicate(), timeout)
+    except asyncio.TimeoutError:
+        proc.kill()
+        return None
+    return out.decode() if proc.returncode == 0 else None
 
 
 async def _run(cmd: list[str], timeout: float, log: Path | None = None) -> int:

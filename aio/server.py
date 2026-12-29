@@ -177,8 +177,10 @@ class App:
         loop = asyncio.get_running_loop()
         before = await loop.run_in_executor(None, fingerprint, old)
         after = await loop.run_in_executor(None, fingerprint, new)
+        newer = set(self.packs.newer)
+        await self.packs.check([packs_mod.PackSpec(n, k["repo"], k["sha"]) for n, k in packs_mod.KNOWN.items()])
         self.catalogue = new
-        return {"ok": True, "changed": before != after, "source_errors": new.source_errors}
+        return {"ok": True, "changed": before != after or newer != self.packs.newer, "source_errors": new.source_errors}
 
     async def recover(self) -> None:
         """Start-up Sync duties: sweep orphan stages, re-queue dangling owned
@@ -346,7 +348,7 @@ class App:
         self.ledger.tiles[tile_id] = entry
         self.ledger.save()
         for spec in needed:
-            if not self.packs.present(spec.dir):
+            if not self.packs.present(spec.dir) or spec.dir in self.packs.newer:
                 inst = self.packs.request(spec)
                 asyncio.create_task(self._run_pack(inst))
         await self.jobs.pump()
@@ -555,7 +557,8 @@ class App:
                 packs_loaded = False
             else:
                 unknown = sorted(absent)
-        update = bool(installed and installed.get("resolved_hash") != res.hash)
+        update = bool(installed and (installed.get("resolved_hash") != res.hash
+                                     or any(p.dir in self.packs.newer for p in needed)))
         jobs = [j.state for d in dests if (j := self.jobs.for_dest(d)) and tile.id in j.tiles]
         state, detail = readiness(TileFacts(
             installed=bool(installed), error=res.error, jobs=jobs, locations=locs, gated=gated,

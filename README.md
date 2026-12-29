@@ -155,6 +155,13 @@ job is running.
 </details>
 
 <details>
+<summary><b>How do I get the newest MAGI-2 node pack?</b></summary>
+
+Every pod start fetches it. On a running pod, open Status, click Check next to Updates, then open the MAGI-2 tile
+and click Update. Restart ComfyUI when the app asks.
+</details>
+
+<details>
 <summary><b>How do I get new workflows?</b></summary>
 
 Press **Check for updates** in the app. New workflows I add to my MiniMax, Qwen Image, Wan and LTX templates are
