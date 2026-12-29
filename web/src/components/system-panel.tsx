@@ -178,7 +178,7 @@ export function SystemPanel({ onStatus }: { onStatus: () => void }) {
                 let res: { changed: boolean; source_errors: string[] } | null = null;
                 if (await act(async () => void (res = await api.refreshCatalogue()))) {
                   const r = res as { changed: boolean; source_errors: string[] } | null;
-                  notify(r?.changed ? "New workflows found" : "Up to date");
+                  notify(r?.changed ? "Updates found. Open a tile marked Update available." : "Up to date");
                   r?.source_errors.forEach((e) => notify(e, "error"));
                 }
               }}
@@ -188,7 +188,7 @@ export function SystemPanel({ onStatus }: { onStatus: () => void }) {
             </Button>
           }
         >
-          Workflows
+          Updates
         </Heading>
         <Row icon={RefreshCw} label="Last checked" value={`Checked ${formatAgo(catalogue.loaded_at)}`} tone="text-muted-foreground" />
       </section>
