@@ -2,6 +2,7 @@
 import asyncio
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -120,6 +121,7 @@ def test_pinned_packs_are_never_checked(setup):
     asyncio.run(go())
 
 
+@pytest.mark.skipif("magi2" not in (Path(__file__).resolve().parent.parent / "gut.json").read_text(), reason="the MAGI-2 tile is hidden until Sand AI permits it")
 def test_tile_offers_the_update_and_install_requests_it(cfg_factory, source_dirs, monkeypatch):
     from aio.catalogue import Catalogue
     from aio.server import App
