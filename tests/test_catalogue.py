@@ -1,5 +1,6 @@
 """Every gut.json tile resolved through the REAL provisioner.py against the four repos."""
 import json
+from pathlib import Path
 
 import pytest
 
@@ -93,6 +94,7 @@ def test_kit_parts_cover_every_kit_model(cat):
     assert {f.name for f in cat.resolve("im101").files} == listed
 
 
+@pytest.mark.skipif("magi2" not in (Path(__file__).resolve().parent.parent / "gut.json").read_text(), reason="the MAGI-2 tile is hidden until Sand AI permits it")
 def test_magi2_tile_keeps_same_named_files_apart(cat):
     from aio.packs import needed
     res = cat.resolve("magi2")
