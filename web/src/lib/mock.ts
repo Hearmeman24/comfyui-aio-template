@@ -126,7 +126,7 @@ const SEEDS: TileSeed[] = [
   { id: "wan22-t2i", section: "wan", title: "Text to image", logo: "wan", readiness: "not_installed", files: WAN_FILES, workflows: ["Wan 2.2 T2I"] },
   { id: "wan-scail-2", section: "wan", title: "SCAIL-2", logo: "wan", readiness: "not_installed", files: WAN_FILES, workflows: ["SCAIL-2"] },
   { id: "ltx25", section: "ltx", title: "LTX 2.5", logo: "ltx", readiness: "not_installed", files: LTX_FILES, workflows: ["LTX 2.5 · Text to video", "LTX 2.5 · Image to video"] },
-  { id: "magi2", section: "magi", title: "Text and image to video", logo: "magi", readiness: "not_installed", files: MAGI_FILES, workflows: ["MAGI-2_480p_text_to_video", "MAGI-2_480p_image_to_video"], packs: ["Magi2-ComfyUI-HmAI"], note: "Alpha, very experimental. Needs about 305 GB of free space and 256 GB of system RAM. With less RAM it reads from disk at every step, which is slower. Non-commercial use only (MAGI Model Community License)." },
+  { id: "magi2", section: "magi", title: "Text and image to video", logo: "hm", readiness: "not_installed", files: MAGI_FILES, workflows: ["MAGI-2_480p_text_to_video", "MAGI-2_480p_image_to_video"], packs: ["Magi2-ComfyUI-HmAI"], note: "Alpha, very experimental. Needs about 305 GB of free space and 256 GB of system RAM. With less RAM it reads from disk at every step, which is slower. Non-commercial use only (MAGI Model Community License)." },
 ];
 
 function sum(files: TileFile[]): Bytes {
