@@ -58,7 +58,7 @@ Each card in the app installs one model set with its workflows. Install, remove 
 | **Image models** | Qwen Image 2512, Qwen Image Edit, Qwen Image 2.1, Z-Image Turbo, Krea 2, Boogu, MOSS Image, Ideogram 4.6, Ming Image 0.2, Flux Klein 3 |
 | **Wan 2.2** | Text to video, image to video, text to image, SCAIL-2 motion transfer |
 | **LTX 2.5** | Text and image to video |
-| **MAGI-2** | Text and image to video with sound, 480p, with [my fast node pack](https://github.com/Hearmeman24/Magi2-ComfyUI-HmAI). About 305 GB of files. Non-commercial license |
+| **MAGI-2 (alpha)** | Very experimental. Text and image to video with sound, 480p, with [my fast node pack](https://github.com/Hearmeman24/Magi2-ComfyUI-HmAI). About 305 GB of files. Non-commercial license |
 | **InfluencerMaxxing 101** | The models and node packs the [InfluencerMaxxing 101 kit](https://hearmemanai.com/influencer-maxxing/?utm_source=github&utm_medium=aio-readme&utm_campaign=im101)'s workflows need. Kit owners load their workflows straight into the pod |
 
 Some Hugging Face models are gated. Accept the license on the model's page and add a Hugging Face token in the
@@ -118,7 +118,8 @@ A network volume is optional.
 - **Without one**, everything is on the container disk and is gone when the pod is terminated. The app shows a
   banner.
 
-The template sets the container disk to 450 GB. MAGI-2 needs about 305 GB; the other model sets are 90 GB or less.
+The template sets a 250 GB container disk and a 350 GB volume. MAGI-2 needs about 305 GB, so it nearly fills that
+volume: use a larger one if you want other models next to it. The other model sets are 90 GB or less.
 
 New files are written to the pod's local disk first, so ComfyUI can use them right away, and then copied to the
 volume. A card shows "Saving to volume" until that finishes. Keep the pod running until it does.

@@ -60,7 +60,7 @@
     },
     {
       "id": "magi",
-      "title": "MAGI-2"
+      "title": "MAGI-2 (alpha)"
     }
   ],
   "tiles": [
@@ -296,7 +296,7 @@
       "source": "aio",
       "flag": "download_magi2",
       "about_url": "https://github.com/Hearmeman24/Magi2-ComfyUI-HmAI",
-      "note": "Needs about 305 GB of disk and 256 GB of system RAM. With less RAM it reads from disk at every step, which is slower. Non-commercial use only (MAGI Model Community License)."
+      "note": "Alpha, very experimental. Needs about 305 GB of free space and 256 GB of system RAM. With less RAM it reads from disk at every step, which is slower. Non-commercial use only (MAGI Model Community License)."
     }
   ],
   "gpu_fit": {
