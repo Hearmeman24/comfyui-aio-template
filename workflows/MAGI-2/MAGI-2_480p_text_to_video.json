@@ -1,0 +1,359 @@
+{
+ "id": "c7da8930-ff03-55c3-8038-6b8d6f02c029",
+ "revision": 0,
+ "last_node_id": 8,
+ "last_link_id": 7,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "HmAIMagi2Loader",
+   "pos": [
+    20,
+    80
+   ],
+   "size": [
+    340,
+    170
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "model",
+     "type": "HMAI_MAGI2_MODEL",
+     "slot_index": 0,
+     "links": [
+      1
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "HmAIMagi2Loader"
+   },
+   "widgets_values": [
+    "MAGI-2-INT4-ConvRot",
+    true,
+    -1,
+    -1,
+    "auto"
+   ]
+  },
+  {
+   "id": 2,
+   "type": "HmAIMagi2TextEncode",
+   "pos": [
+    20,
+    300
+   ],
+   "size": [
+    340,
+    300
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "references",
+     "type": "HMAI_MAGI2_REFS",
+     "link": null,
+     "shape": 7
+    }
+   ],
+   "outputs": [
+    {
+     "name": "text",
+     "type": "HMAI_MAGI2_TEXT",
+     "slot_index": 0,
+     "links": [
+      2
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "HmAIMagi2TextEncode"
+   },
+   "widgets_values": [
+    "auto",
+    "A wild leopard sprints along a high branch in a sunlit rainforest. The camera tracks sideways at shoulder height. The branch bends under its last stride. The cat springs across a gap, reaches out with its forepaws and lands on a mossy limb. Drops of rain shake loose and sparkle against its coat. One continuous wildlife shot. Claws scrape bark, the limb creaks on landing and the canopy rustles. No music."
+   ]
+  },
+  {
+   "id": 4,
+   "type": "HmAIMagi2Sampler",
+   "pos": [
+    400,
+    80
+   ],
+   "size": [
+    320,
+    320
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "model",
+     "type": "HMAI_MAGI2_MODEL",
+     "link": 1
+    },
+    {
+     "name": "text",
+     "type": "HMAI_MAGI2_TEXT",
+     "link": 2
+    },
+    {
+     "name": "first_frame",
+     "type": "HMAI_MAGI2_FRAME",
+     "link": null,
+     "shape": 7
+    },
+    {
+     "name": "references",
+     "type": "HMAI_MAGI2_REFS",
+     "link": null,
+     "shape": 7
+    }
+   ],
+   "outputs": [
+    {
+     "name": "samples",
+     "type": "HMAI_MAGI2_SAMPLES",
+     "slot_index": 0,
+     "links": [
+      3
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "HmAIMagi2Sampler"
+   },
+   "widgets_values": [
+    848,
+    480,
+    5.0,
+    12.5,
+    16,
+    16431,
+    "fixed"
+   ]
+  },
+  {
+   "id": 5,
+   "type": "HmAIMagi2Decode",
+   "pos": [
+    760,
+    80
+   ],
+   "size": [
+    310,
+    170
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "samples",
+     "type": "HMAI_MAGI2_SAMPLES",
+     "link": 3
+    }
+   ],
+   "outputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "slot_index": 0,
+     "links": [
+      4
+     ]
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "slot_index": 1,
+     "links": [
+      5
+     ]
+    },
+    {
+     "name": "fps",
+     "type": "FLOAT",
+     "slot_index": 2,
+     "links": [
+      6
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "HmAIMagi2Decode"
+   },
+   "widgets_values": [
+    "turbo_vae",
+    "ear_vae.pyt",
+    0
+   ]
+  },
+  {
+   "id": 6,
+   "type": "CreateVideo",
+   "pos": [
+    760,
+    300
+   ],
+   "size": [
+    280,
+    216
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 4
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "link": 5,
+     "shape": 7
+    },
+    {
+     "name": "fps",
+     "type": "FLOAT",
+     "link": 6,
+     "widget": {
+      "name": "fps"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "VIDEO",
+     "type": "VIDEO",
+     "slot_index": 0,
+     "links": [
+      7
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "CreateVideo"
+   },
+   "widgets_values": [
+    12.5,
+    "auto",
+    "sRGB",
+    "auto",
+    "none"
+   ]
+  },
+  {
+   "id": 7,
+   "type": "SaveVideo",
+   "pos": [
+    1110,
+    80
+   ],
+   "size": [
+    460,
+    420
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "video",
+     "type": "VIDEO",
+     "link": 7
+    }
+   ],
+   "outputs": [],
+   "properties": {
+    "Node name for S&R": "SaveVideo"
+   },
+   "widgets_values": [
+    "video/HmAI-MAGI2",
+    "mp4",
+    "auto",
+    "auto"
+   ]
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   4,
+   0,
+   "HMAI_MAGI2_MODEL"
+  ],
+  [
+   2,
+   2,
+   0,
+   4,
+   1,
+   "HMAI_MAGI2_TEXT"
+  ],
+  [
+   3,
+   4,
+   0,
+   5,
+   0,
+   "HMAI_MAGI2_SAMPLES"
+  ],
+  [
+   4,
+   5,
+   0,
+   6,
+   0,
+   "IMAGE"
+  ],
+  [
+   5,
+   5,
+   1,
+   6,
+   1,
+   "AUDIO"
+  ],
+  [
+   6,
+   5,
+   2,
+   6,
+   2,
+   "FLOAT"
+  ],
+  [
+   7,
+   6,
+   0,
+   7,
+   0,
+   "VIDEO"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 0.8,
+   "offset": [
+    40,
+    40
+   ]
+  }
+ },
+ "version": 0.4
+}

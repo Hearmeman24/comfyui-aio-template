@@ -91,3 +91,12 @@ def test_kit_parts_cover_every_kit_model(cat):
     tile = cat.by_id["im101"]
     listed = {m for p in tile.parts for m in p["models"]}
     assert {f.name for f in cat.resolve("im101").files} == listed
+
+
+def test_magi2_tile_keeps_same_named_files_apart(cat):
+    from aio.packs import needed
+    res = cat.resolve("magi2")
+    names = {f.name for f in res.files}
+    assert {"text_encoder/config.json", "turbo_vae/config.json"} <= names
+    assert names == set(cat.sources["aio"].registry)
+    assert [p.dir for p in needed(res.node_types, [], cat.cfg.comfy_dir / "custom_nodes")] == ["Magi2-ComfyUI-HmAI"]

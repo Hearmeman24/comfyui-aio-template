@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>One ComfyUI deployment. All models.</b><br>
-  MiniMax H3, Wan 2.2, LTX 2.5, Qwen Image, Krea 2, Z-Image, MOSS, Ideogram, Ming Image and Flux Klein on one Runpod pod.<br>
+  MiniMax H3, MAGI-2, Wan 2.2, LTX 2.5, Qwen Image, Krea 2, Z-Image, MOSS, Ideogram, Ming Image and Flux Klein on one Runpod pod.<br>
   Pick models in a web app and they download with their workflows. No terminal, no environment variables.
 </p>
 
@@ -58,6 +58,7 @@ Each card in the app installs one model set with its workflows. Install, remove 
 | **Image models** | Qwen Image 2512, Qwen Image Edit, Qwen Image 2.1, Z-Image Turbo, Krea 2, Boogu, MOSS Image, Ideogram 4.6, Ming Image 0.2, Flux Klein 3 |
 | **Wan 2.2** | Text to video, image to video, text to image, SCAIL-2 motion transfer |
 | **LTX 2.5** | Text and image to video |
+| **MAGI-2** | Text and image to video with sound, 480p, with [my fast node pack](https://github.com/Hearmeman24/Magi2-ComfyUI-HmAI). About 305 GB of files. Non-commercial license |
 | **InfluencerMaxxing 101** | The models and node packs the [InfluencerMaxxing 101 kit](https://hearmemanai.com/influencer-maxxing/?utm_source=github&utm_medium=aio-readme&utm_campaign=im101)'s workflows need. Kit owners load their workflows straight into the pod |
 
 Some Hugging Face models are gated. Accept the license on the model's page and add a Hugging Face token in the
@@ -104,6 +105,7 @@ app. The card tells you when a token is missing.
 | MiniMax H3, InfluencerMaxxing 101 | RTX PRO 6000, H200, H100 | 80 GB |
 | Wan 2.2 | H100, RTX PRO 6000, H200 | 80 GB |
 | Image models, LTX 2.5 | RTX 5090, RTX PRO 6000, H100, H200 | 32 GB |
+| MAGI-2 | RTX PRO 6000, on a pod with about 256 GB of system RAM | 96 GB (smaller cards are not tested) |
 
 The RTX PRO 6000 runs everything here. The image is built for CUDA 13.0 and above.
 
@@ -116,7 +118,7 @@ A network volume is optional.
 - **Without one**, everything is on the container disk and is gone when the pod is terminated. The app shows a
   banner.
 
-The template sets the container disk to 250 GB. The largest model sets are about 90 GB.
+The template sets the container disk to 450 GB. MAGI-2 needs about 305 GB; the other model sets are 90 GB or less.
 
 New files are written to the pod's local disk first, so ComfyUI can use them right away, and then copied to the
 volume. A card shows "Saving to volume" until that finishes. Keep the pod running until it does.

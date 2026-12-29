@@ -134,6 +134,20 @@ def test_download_stages_then_syncs_to_volume(env, monkeypatch):
     asyncio.run(go())
 
 
+def test_same_name_in_two_folders_keeps_both(env):
+    async def go():
+        jobs = make_jobs(env)
+        root = env["tmp"] / "volume/models/magi2"
+        first, second = (jobs.ensure(root / d / "config.safetensors", env["url"], min_size_mb=1, total=SIZE)
+                         for d in ("text_encoder", "turbo_vae"))
+        await jobs.pump()
+        await until(lambda: first.state is J.DONE and second.state is J.DONE)
+        # the first is still staged when the second downloads: it must survive
+        for job in (first, second):
+            assert job.dest.stat().st_size == SIZE
+    asyncio.run(go())
+
+
 def test_cancel_leaves_no_process_and_no_link(env, monkeypatch):
     monkeypatch.setenv("FAKE_DELAY", "0.3")
 

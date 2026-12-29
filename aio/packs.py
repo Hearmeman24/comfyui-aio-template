@@ -32,6 +32,12 @@ KNOWN = {
         "sha": "9d9f4bedfc9f0321c19faf71855e228c93bd0dc9",
         "provides": {"SimpleMath+", "ImageResize+", "GetImageSize+", "ImageCrop+"},
     },
+    "Magi2-ComfyUI-HmAI": {  # our own pack: always the newest version
+        "repo": "https://github.com/Hearmeman24/Magi2-ComfyUI-HmAI.git",
+        "sha": None,
+        "provides": {"HmAIMagi2Loader", "HmAIMagi2TextEncode", "HmAIMagi2FirstFrame",
+                     "HmAIMagi2References", "HmAIMagi2Sampler", "HmAIMagi2Decode"},
+    },
 }
 
 

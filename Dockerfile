@@ -13,7 +13,7 @@
 # web export) under /opt/aio, a snapshot of the four source template repos
 # (the catalogue's offline fallback), and the entrypoint.
 #
-# Heavy packs (Impact-Pack, essentials, the InfluencerMaxxing 101 packs) are NOT
+# Heavy packs (Impact-Pack, essentials, MAGI-2, the InfluencerMaxxing 101 packs) are NOT
 # baked: the app installs them on demand onto the volume. HF_TOKEN is never
 # baked; the user types it into the app.
 # ============================================================================
@@ -125,17 +125,19 @@ RUN set -e; cd /ComfyUI; \
     git rev-parse HEAD > /comfyui-approved-ref
 
 # Offline fallback for the catalogue: a snapshot of the four source template
-# repos. The app refreshes these at start when GitHub answers. One ADD each
+# repos and this one (MAGI-2). The app refreshes these at start when GitHub answers. One ADD each
 # so a rebuild takes the current head (branches from gut.json "sources").
 ADD https://api.github.com/repos/Hearmeman24/comfyui-minimax/git/refs/heads/master /pack-refs/src-minimax.json
 ADD https://api.github.com/repos/Hearmeman24/comfyui-qwen-template/git/refs/heads/master /pack-refs/src-qwen.json
 ADD https://api.github.com/repos/Hearmeman24/comfyui-wan/git/refs/heads/master /pack-refs/src-wan.json
 ADD https://api.github.com/repos/Hearmeman24/comfyui-ltx2/git/refs/heads/main /pack-refs/src-ltx2.json
+ADD https://api.github.com/repos/Hearmeman24/comfyui-aio-template/git/refs/heads/master /pack-refs/src-aio.json
 RUN set -e; mkdir -p /opt/aio/sources; \
     git clone --depth 1 --branch master https://github.com/Hearmeman24/comfyui-minimax.git /opt/aio/sources/comfyui-minimax; \
     git clone --depth 1 --branch master https://github.com/Hearmeman24/comfyui-qwen-template.git /opt/aio/sources/comfyui-qwen-template; \
     git clone --depth 1 --branch master https://github.com/Hearmeman24/comfyui-wan.git /opt/aio/sources/comfyui-wan; \
-    git clone --depth 1 --branch main https://github.com/Hearmeman24/comfyui-ltx2.git /opt/aio/sources/comfyui-ltx2
+    git clone --depth 1 --branch main https://github.com/Hearmeman24/comfyui-ltx2.git /opt/aio/sources/comfyui-ltx2; \
+    git clone --depth 1 --branch master https://github.com/Hearmeman24/comfyui-aio-template.git /opt/aio/sources/comfyui-aio-template
 
 # The app. aiohttp is already in ComfyUI's environment. Copied last so an app
 # change never rebuilds the pack layers above.

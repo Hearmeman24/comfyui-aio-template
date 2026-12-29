@@ -8,10 +8,13 @@ mkdir -p "$dest"
 ref=$(python3 -c 'import json;print(json.load(open("pins.json"))["runtime_ref"])')
 git clone -q --depth 1 --branch "$ref" https://github.com/Hearmeman24/comfyui-runtime.git "$dest/runtime"
 python3 - "$dest" <<'PY'
-import json, subprocess, sys
+import json, os, subprocess, sys
 dest = sys.argv[1]
 dirs = {}
 for sid, s in json.load(open("gut.json"))["sources"].items():
+    if s["repo"].endswith("/comfyui-aio-template"):  # this repo: test the checkout, not master
+        dirs[sid] = os.getcwd()
+        continue
     path = f"{dest}/{sid}"
     subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", s["branch"],
                     f"https://github.com/{s['repo']}.git", path], check=True)

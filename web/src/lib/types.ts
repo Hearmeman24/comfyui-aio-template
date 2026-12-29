@@ -44,6 +44,8 @@ export interface Tile {
   title: string;
   logo: string;
   about_url: string | null;
+  /** What to know before installing: disk, RAM, license. */
+  note?: string | null;
   readiness: Readiness;
   detail: string | null;
   size: Bytes;
