@@ -1,4 +1,4 @@
-"""The tile catalogue: gut.json tiles resolved against the four template repos.
+"""The tile catalogue: gut.json tiles resolved against the template repos.
 
 A tile is resolved by running the runtime's REAL provisioner.py on a synthetic
 template.json (the tile as one flag) with an explicit environment, then reading
@@ -23,7 +23,7 @@ from pathlib import Path
 
 from . import config as config_mod
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2: the "aio" source. Older images crash on a source they lack, so they keep their baked gut.json.
 DUMMY_HF_TOKEN = "hf_resolve_only"  # gated entries are readiness's job, never dropped here
 
 
@@ -398,13 +398,15 @@ class Catalogue:
             if proc.returncode != 0:
                 return Resolved([], {}, [], "", prec,
                                 error="This tile could not be resolved from its template.")
+            # A registry key may hold a folder ("text_encoder/config.json").
+            keys = {f"{e.get('subdir')}/{k}": k for k, e in src.registry.items()}
             files = []
             for line in (t / "manifest.tsv").read_text().splitlines():
                 parts = line.split("\t")
                 if len(parts) < 2:
                     continue
                 rel = str(Path(parts[1]).relative_to(t / "models"))
-                name = Path(rel).name
+                name = keys.get(rel, Path(rel).name)
                 entry = src.registry.get(name, {})
                 files.append(ResolvedFile(name, rel, parts[0],
                                           float(parts[2]) if len(parts) > 2 else None,

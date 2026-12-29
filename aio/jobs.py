@@ -224,6 +224,11 @@ class Jobs:
         """App-wide local-stage reservation: the manager's own is per process."""
         if not self.stage_local or not job.total:
             return "0"
+        # The stage is keyed by file name. Another folder's file of the same name
+        # (MAGI-2 has two config.json) may still wait there for its copy to the
+        # volume, and the manager would delete it: stage beside the destination.
+        if (self.local_stage / job.dest.name).exists():
+            return "0"
         try:
             self.local_stage.mkdir(parents=True, exist_ok=True)
             free = shutil.disk_usage(self.local_stage).free

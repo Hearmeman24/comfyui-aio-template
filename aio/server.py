@@ -531,7 +531,7 @@ class App:
                 left = None if size is None else left + size
             if f and f.gated:
                 gated.add(d)
-            files.append({"name": Path(d).name, "size": size, "location": loc.value,
+            files.append({"name": f.name if f else Path(d).name, "size": size, "location": loc.value,
                           "shared_with": [t for t in ft.get(d, []) if t != tile.id],
                           "gated": bool(f and f.gated)})
         free = None
@@ -575,7 +575,7 @@ class App:
         fit = gpu_fit((cat.gut.get("gpu_fit") or {}).get(tile.section), section.get("title", tile.title),
                       self.gpu, self.vram_gb)
         return {"id": tile.id, "section": tile.section, "gpu_fit": fit, "title": tile.title, "logo": tile.logo,
-                "about_url": tile.about_url, "readiness": state.value, "detail": detail,
+                "about_url": tile.about_url, "note": tile.raw.get("note"), "readiness": state.value, "detail": detail,
                 "size": total, "free_on_uninstall": free,
                 "download_size": left,
                 "workflows": [{"name": Path(r).stem, "path": r} for r in sorted(res.workflows)],

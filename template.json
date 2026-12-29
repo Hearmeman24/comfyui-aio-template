@@ -1,8 +1,15 @@
 {
   "template_repo": "https://github.com/Hearmeman24/comfyui-aio-template.git",
   "branch": "master",
-  "provisioning_mode": "walk",
-  "flags": {},
+  "provisioning_mode": "registry",
+  "flags": {
+    "download_magi2": {
+      "copy": [
+        "MAGI-2"
+      ],
+      "default": false
+    }
+  },
   "models_symlink": true,
   "custom_nodes": {
     "target": "image",

@@ -46,6 +46,15 @@ PY
                 echo "❌ pack $name: not on the volume, skipped"
                 continue
             fi
+            # Our own unpinned pack: newest version at every start, no image needed.
+            if [ "$name" = Magi2-ComfyUI-HmAI ]; then
+                if timeout 60 git -C "$root/custom_nodes/$name" fetch -q --depth=1 origin HEAD &&
+                   git -C "$root/custom_nodes/$name" reset -q --hard FETCH_HEAD; then
+                    echo "✅ pack $name: up to date"
+                else
+                    echo "⚠️  pack $name: could not update, using the version on the volume"
+                fi
+            fi
             if [ ! -f "$req" ]; then
                 echo "✅ pack $name: no requirements"
                 touch "$marks/$name.deps_ok"

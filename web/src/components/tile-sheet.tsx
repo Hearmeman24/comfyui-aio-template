@@ -74,6 +74,8 @@ function SheetBody({ tile, family, onClose, onChangeSettings }: { tile: Tile; fa
         )}
       </div>
 
+      {tile.note && <p className="text-body-sm">{tile.note}</p>}
+
       {tile.precision.length > 0 && (
         <p className="text-body-sm">
           Precision: {tile.precision.map((g) => g.selected).join(", ")}

@@ -7,7 +7,7 @@ from aio.readiness import gpu_fit
 
 GUT = json.loads((Path(__file__).resolve().parent.parent / "gut.json").read_text())
 RULES = GUT["gpu_fit"]
-SECTIONS = ["minimax", "kit", "image", "wan", "ltx"]
+SECTIONS = ["minimax", "kit", "image", "wan", "ltx", "magi"]
 CASES = [
     ("NVIDIA RTX PRO 6000 Blackwell Server Edition", 95.6, {s: "recommended" for s in SECTIONS}),
     ("NVIDIA H100 80GB HBM3", 79.6, {"minimax": "recommended"}),

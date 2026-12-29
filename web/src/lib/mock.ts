@@ -95,7 +95,14 @@ interface TileSeed {
   detail?: string;
   packs?: string[];
   update?: boolean;
+  note?: string;
 }
+
+const MAGI_FILES = [
+  ...Array.from({ length: 41 }, (_, i) => f(`MAGI-2-INT4-ConvRot/model-${String(i + 1).padStart(5, "0")}-of-00041.safetensors`, i < 3 || i > 38 ? 0.6 : 6.7)),
+  f("text_encoder/config.json", 0.000004),
+  f("turbo_vae/config.json", 0.000001),
+];
 
 const SEEDS: TileSeed[] = [
   { id: "minimax-fl2va", section: "minimax", title: "Text and image to video", logo: "minimax", readiness: "downloading", files: FL2VA_FILES, workflows: ["MiniMax - T2V - Auto Prompt", "MiniMax - T2V - Custom Prompt", "MiniMax - I2V - Auto Prompt", "MiniMax - I2V - Custom Prompt"] },
@@ -119,6 +126,7 @@ const SEEDS: TileSeed[] = [
   { id: "wan22-t2i", section: "wan", title: "Text to image", logo: "wan", readiness: "not_installed", files: WAN_FILES, workflows: ["Wan 2.2 T2I"] },
   { id: "wan-scail-2", section: "wan", title: "SCAIL-2", logo: "wan", readiness: "not_installed", files: WAN_FILES, workflows: ["SCAIL-2"] },
   { id: "ltx25", section: "ltx", title: "LTX 2.5", logo: "ltx", readiness: "not_installed", files: LTX_FILES, workflows: ["LTX 2.5 · Text to video", "LTX 2.5 · Image to video"] },
+  { id: "magi2", section: "magi", title: "Text and image to video", logo: "magi", readiness: "not_installed", files: MAGI_FILES, workflows: ["MAGI-2_480p_text_to_video", "MAGI-2_480p_image_to_video"], packs: ["Magi2-ComfyUI-HmAI"], note: "Alpha, very experimental. Needs about 305 GB of free space and 256 GB of system RAM. With less RAM it reads from disk at every step, which is slower. Non-commercial use only (MAGI Model Community License)." },
 ];
 
 function sum(files: TileFile[]): Bytes {
@@ -143,6 +151,7 @@ function makeTile(s: TileSeed): Tile {
     section: s.section,
     title: s.title,
     logo: s.logo,
+    note: s.note ?? null,
     about_url: s.id === "im101" ? KIT_URL : null,
     readiness: s.readiness,
     detail: s.detail ?? null,
@@ -353,6 +362,7 @@ class MockServer {
         { id: "image", title: "Image models", subtitle: "One tile per model", kit: false },
         { id: "wan", title: "Wan 2.2", subtitle: "One tile per workflow", kit: false },
         { id: "ltx", title: "LTX 2.5", subtitle: "Text and image to video", kit: false },
+        { id: "magi", title: "MAGI-2 (alpha)", subtitle: "Video with sound", kit: false },
       ].map((sec) => ({ ...sec, settings: this.families.filter((f) => f.section === sec.id).map((f) => ({ kind: f.kind, env: f.env, label: f.label, options: f.options, selected: f.selected, default: f.default, tiles: f.tiles, cleanup: this.oldFiles[f.env] ? { files: 2, size: this.oldFiles[f.env].gb * GB } : null })) })),
       tiles: this.tiles.map((t) => {
         const fams = this.families.filter((f) => f.tiles.includes(t.id));
